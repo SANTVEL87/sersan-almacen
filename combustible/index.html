@@ -1,0 +1,737 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SERSAN Combustible y Mantenimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: barra superior fija con centro de costos, dos menús grandes (Combustible / Mantenimiento), contenido en una columna que se abre a tablas en escritorio. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface-2:#f6f8fa; --line:#d5dbe2; --fg:#16202b; --muted:#5b6876;
+  --ink:#1d3347; --ink-fg:#ffffff; --accent:#e8a317; --accent-fg:#1b1405; --accent-soft:#fdf1d6;
+  --ok:#1f7a4d; --ok-soft:#e1f3e9; --warn:#a86400; --warn-soft:#fff0d4; --bad:#b42318; --bad-soft:#fde5e2; --info:#2a5d8f; --info-soft:#e3eef9;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151c; --surface:#17212b; --surface-2:#1c2833; --line:#2c3a48; --fg:#e7edf3; --muted:#9aa9b8;
+  --ink:#0b1117; --ink-fg:#e7edf3; --accent:#f2b432; --accent-fg:#1b1405; --accent-soft:#3a2d10;
+  --ok:#5fcf95; --ok-soft:#153526; --warn:#f2b44a; --warn-soft:#3a2b10; --bad:#ff8a7a; --bad-soft:#3d1a16; --info:#8cbcf0; --info-soft:#16283b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#17212b; --surface-2:#1c2833; --line:#2c3a48; --fg:#e7edf3; --muted:#9aa9b8;
+  --ink:#0b1117; --ink-fg:#e7edf3; --accent:#f2b432; --accent-fg:#1b1405; --accent-soft:#3a2d10;
+  --ok:#5fcf95; --ok-soft:#153526; --warn:#f2b44a; --warn-soft:#3a2b10; --bad:#ff8a7a; --bad-soft:#3d1a16; --info:#8cbcf0; --info-soft:#16283b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--ink);color:var(--ink-fg)}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px}
+.brand{font-family:var(--display);font-size:22px;letter-spacing:.04em;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--ink-fg);text-decoration:none}
+.brand b{background:var(--accent);color:var(--accent-fg);padding:0 6px;border-radius:4px}
+.brand small{font-family:var(--body);font-size:12px;font-weight:500;opacity:.75;letter-spacing:0}
+nav.main{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.main a{color:var(--ink-fg);text-decoration:none;padding:6px 12px;border-radius:6px;font-weight:600;font-size:14px;opacity:.8}
+nav.main a[aria-current="true"]{background:rgba(255,255,255,.14);opacity:1;box-shadow:inset 0 -2px 0 var(--accent)}
+.centro{display:flex;align-items:center;gap:6px;font-size:13px}
+.centro select{background:rgba(255,255,255,.1);color:var(--ink-fg);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:5px 8px;font:inherit;font-weight:600}
+.centro select option{color:#16202b;background:#fff}
+main{padding-block:20px 60px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:30px} h2{font-size:22px} h3{font-size:18px}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px;border-bottom:1px solid var(--line)}
+.sub a{padding:8px 12px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sub a[aria-current="true"]{color:var(--fg);border-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.menu-big{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:18px 0}
+.menu-big a{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:14px;text-decoration:none;color:var(--fg);background:var(--surface);border:1px solid var(--line);transition:transform .12s,border-color .12s}
+.menu-big a:hover,.menu-big a:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
+.menu-big .ico{width:46px;height:46px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;color:var(--warn)}
+.menu-big .t{font-family:var(--display);font-size:26px;font-weight:700}
+.menu-big .d{color:var(--muted)}
+.menu-big .cta{margin-top:auto;font-weight:700;color:var(--info)}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.stat .v{font-family:var(--display);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:13px}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;min-width:0}
+label.f span.h{font-weight:400;color:var(--muted);font-size:12px}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{min-height:70px;resize:vertical}
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.form .full{grid-column:1/-1}
+.btn{font:inherit;font-weight:700;border-radius:8px;padding:10px 16px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+.photo{border:2px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--surface-2)}
+.photo img{max-height:180px;border-radius:6px;border:1px solid var(--line)}
+.photo input{border:none;padding:0;background:none}
+.calc{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.calc div{display:flex;flex-direction:column}
+.calc b{font-variant-numeric:tabular-nums;font-size:17px}
+.calc span{font-size:12px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--surface-2)}
+tfoot td{font-weight:700;background:var(--surface-2)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-bad{background:var(--bad-soft);color:var(--bad)} .p-info{background:var(--info-soft);color:var(--info)} .p-mut{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.flags{display:flex;gap:4px;flex-wrap:wrap}
+.notice{padding:12px 14px;border-radius:10px;background:var(--info-soft);color:var(--fg);border:1px solid var(--line)}
+.notice.warn{background:var(--warn-soft)} .notice.bad{background:var(--bad-soft)} .notice.ok{background:var(--ok-soft)}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;border:1px solid var(--line);min-width:90px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
+.alerts{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.alert{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px}
+.alert .eq{font-family:var(--display);font-size:20px;font-weight:700}
+.modal-bg{position:fixed;inset:0;background:rgba(5,10,15,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.modal{background:var(--surface);border-radius:14px;max-width:760px;width:100%;padding:20px;margin-top:30px;border:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.kv div{display:flex;flex-direction:column} .kv span{font-size:12px;color:var(--muted)} .kv b{font-variant-numeric:tabular-nums}
+.pics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.pics figure{margin:0;display:flex;flex-direction:column;gap:4px}
+.pics img{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);min-height:80px;object-fit:contain;max-height:420px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--ink-fg);padding:10px 16px;border-radius:8px;z-index:30;font-weight:600;max-width:calc(100% - 32px)}
+.section{display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+.chk input{width:auto;margin-top:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){h1{font-size:25px} nav.main{margin-left:0;width:100%} .centro{width:100%} .centro select{flex:1}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head><body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#inicio"><b>SERSAN</b><span>Flota</span></a>
+  <label class="centro">Centro de costos
+    <select id="selCentro" aria-label="Centro de costos"></select>
+  </label>
+  <nav class="main" aria-label="Menú principal">
+    <a href="#inicio" data-nav="inicio">Inicio</a>
+    <a href="#combustible" data-nav="comb">Combustible</a>
+    <a href="#mantenimiento" data-nav="mant">Mantenimiento</a>
+    <a href="#ajustes" data-nav="ajustes" id="navAjustes" hidden>Ajustes</a>
+  </nav>
+  <div class="centro" id="userBox" hidden><span id="userMail"></span><button class="btn sm ghost" id="bSalir" type="button" style="color:var(--ink-fg);border-color:rgba(255,255,255,.3)">Salir</button></div>
+</div></header>
+<main class="wrap" id="app">
+  <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
+</main>
+<div id="modalRoot"></div>
+
+<script>
+(function(){
+"use strict";
+const DEF_CFG={centros:[{id:"sogamoso-t5",nombre:"Sogamoso T5"}],conductores:[],precios:{"ACPM":11420,"Gasolina corriente":16140},tolerancia:5,preaviso:0.9};
+const TIPOS=["Vehículo","Maquinaria","Equipo menor"];
+const ESTADOS=["Pendiente","Verificado","Corregido","Revisar"];
+const S={cfg:null,equipos:[],tanqueos:[],mant:[],planes:[],loaded:{},centro:"",db:null,assets:null,downloads:null,user:null,canWrite:true,canEdit:false,uid:null,err:null,slow:false,mes:""};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=(v,d=0)=>v==null||v===""||isNaN(v)?"—":Number(v).toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=v=>v==null||v===""||isNaN(v)?"—":"$"+Number(v).toLocaleString("es-CO",{maximumFractionDigits:0});
+const num=v=>{if(v==null)return null;const s=String(v).trim().replace(/\s/g,"");if(!s)return null;
+  // acepta 14,557 o 14.557 como decimales en galones; en valores enteros se quita separador de miles en el campo respectivo
+  const n=Number(s.replace(",","."));return isNaN(n)?null:n;};
+const int=v=>{if(v==null)return null;const s=String(v).replace(/[^\d]/g,"");return s?Number(s):null;};
+const ls={get(k){try{return localStorage.getItem("sersan:"+k)}catch(e){return null}},set(k,v){try{localStorage.setItem("sersan:"+k,v)}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const fmtFecha=f=>{if(!f)return"—";const [y,m,d]=f.split("-");return d+"/"+m+"/"+y};
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const mesLabel=m=>{if(!m)return"Todo";const [y,mm]=m.split("-");return MESES[+mm-1]+" "+y};
+let toastT;function toast(msg){let t=$(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- datos derivados ---------- */
+const cfg=()=>S.cfg||DEF_CFG;
+const centroNombre=id=>(cfg().centros.find(c=>c.id===id)||{}).nombre||id||"—";
+const eqById=id=>S.equipos.find(e=>e.id===id);
+const eqCentro=()=>S.equipos.filter(e=>!S.centro||e.centro===S.centro);
+const tanqCentro=()=>S.tanqueos.filter(t=>!S.centro||t.centro===S.centro);
+const key=t=>(t.fecha||"")+"T"+(t.hora||"00:00");
+function derivar(){
+  const by={};
+  [...S.tanqueos].sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0).forEach(t=>{
+    const e=t.equipo;const prev=by[e];const d={ant:null,rec:null,rend:null,cons:null,ppg:null,flags:[]};
+    if(t.galones>0&&t.valor>0)d.ppg=t.valor/t.galones;
+    if(t.lectura!=null&&t.lectura!==""){
+      if(prev!=null){d.ant=prev;d.rec=+(t.lectura-prev).toFixed(1);
+        if(d.rec<0)d.flags.push(["bad","Lectura menor que la anterior"]);
+        if(t.galones>0&&d.rec>0){d.rend=d.rec/t.galones;d.cons=t.medidor==="Horas"?t.galones/d.rec:t.galones/d.rec*100}}
+      by[e]=t.lectura;
+    }
+    const ref=cfg().precios[t.combustible];
+    if(d.ppg&&ref&&Math.abs(d.ppg-ref)>(cfg().tolerancia||5))d.flags.push(["warn","Precio "+money(d.ppg)+"/gal (ref. "+money(ref)+")"]);
+    if(t.historico){}
+    else if(t.galones>0){if(!t.fotoLectura&&t.medidor!=="N/A")d.flags.push(["warn","Sin foto "+(t.medidor==="Horas"?"horómetro":"km")]);if(!t.fotoFactura)d.flags.push(["warn","Sin foto factura"])}
+    else if(!t.fotoLectura)d.flags.push(["warn","Sin foto horómetro"]);
+    t._d=d;
+  });
+  // duplicados
+  const seen={};S.tanqueos.forEach(t=>{if(!(t.galones>0))return;const k=t.fecha+"|"+t.equipo+"|"+t.galones;if(seen[k]){t._d.flags.push(["bad","Posible duplicado"]);seen[k]._d.flags.push(["bad","Posible duplicado"])}else seen[k]=t});
+}
+function lecturaActual(eqId){
+  let best=null,fecha=null;
+  S.tanqueos.forEach(t=>{if(t.equipo===eqId&&t.lectura!=null&&(best==null||t.lectura>best)){best=t.lectura;fecha=t.fecha}});
+  S.mant.forEach(m=>{if(m.equipo===eqId&&m.lectura!=null&&(best==null||m.lectura>best)){best=m.lectura;fecha=m.fecha}});
+  S.planes.forEach(p=>{if(p.equipo===eqId&&p.lecturaReportada!=null&&(best==null||p.lecturaReportada>best)){best=p.lecturaReportada;fecha=p.fechaReportada||null}});
+  return {lectura:best,fecha};
+}
+function estadoPlan(p){
+  const pre=cfg().preaviso||0.9;let usado=null,act=null;
+  if(p.unidad==="Días"){if(p.baseFecha){usado=Math.floor((new Date(today())-new Date(p.baseFecha))/864e5)}}
+  else{act=lecturaActual(p.equipo).lectura;if(act!=null&&p.baseLectura!=null)usado=act-p.baseLectura}
+  if(usado==null||!p.intervalo)return{usado:null,pct:null,rest:null,estado:"Sin datos",cls:"p-mut",act};
+  const pct=usado/p.intervalo;const rest=p.intervalo-usado;
+  const near=rest<=avisoDe(p);return{usado,pct,rest,act,estado:pct>=1?"VENCIDO":near?"PRÓXIMO":"OK",cls:pct>=1?"p-bad":near?"p-warn":"p-ok"};
+}
+const estadoPill=e=>{const m={Verificado:"p-ok",Corregido:"p-info",Revisar:"p-bad",Pendiente:"p-mut"};return`<span class="pill ${m[e]||"p-mut"}">${esc(e||"Pendiente")}</span>`};
+const fotoUrl=f=>!f?null:f.kind==="asset"?"/_blob/"+f.id:null;
+
+/* ---------- fotos ---------- */
+function comprimir(file,maxDim,q){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,maxDim/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+    c.toBlob(b=>b?res(b):rej(new Error("No se pudo procesar la foto")),"image/jpeg",q)};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("El archivo no es una imagen válida"))};img.src=url;})}
+const blobToDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+async function subirFoto(file,ref){
+  if(false){
+    try{const b=await comprimir(file,1600,0.78);const r=await S.assets.upload(b,{type:"image/jpeg"});return{kind:"asset",id:r.id}}
+    catch(e){if(e&&e.code&&!["not_granted","capability_disabled","capability_removed"].includes(e.code))throw new Error(errAsset(e))}
+  }
+  // respaldo: foto comprimida guardada en la base de datos
+  let q=0.6,dim=1100,data;
+  for(let i=0;i<4;i++){const b=await comprimir(file,dim,q);data=await blobToDataURL(b);if(data.length<230000)break;dim=Math.round(dim*0.8);q=Math.max(0.4,q-0.07)}
+  const id=ref+"-"+Math.random().toString(36).slice(2,8);
+  await S.db.collection("fotos").doc(id).set({data,ref,email:S.email,creado:new Date().toISOString()});
+  return{kind:"db",id};
+}
+function errAsset(e){return({too_large:"La foto es demasiado grande.",unsupported_type:"Ese tipo de archivo no se acepta; usa una foto JPG o PNG.",quota_or_state:"Se llenó el espacio de fotos del aplicativo.",rate_limited:"Demasiadas fotos seguidas; espera un momento e intenta de nuevo."})[e.code]||"No se pudo subir la foto ("+e.code+")."}
+async function cargarFoto(f,imgEl){
+  if(!f){imgEl.replaceWith(Object.assign(document.createElement("div"),{className:"notice warn small",textContent:"Sin foto"}));return}
+  if(f.kind==="asset"){imgEl.src="/_blob/"+f.id;imgEl.onerror=()=>{imgEl.replaceWith(Object.assign(document.createElement("div"),{className:"notice small",textContent:"La foto no se puede mostrar en esta vista."}))};return}
+  try{const s=await S.db.doc("fotos/"+f.id).get();if(s.exists)imgEl.src=s.data().data;else imgEl.alt="Foto no encontrada"}catch(e){imgEl.alt="No se pudo cargar la foto"}
+}
+
+/* ---------- navegación ---------- */
+function route(){const h=(location.hash||"#inicio").slice(1);return h||"inicio"}
+function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
+function subnav(items,cur){return`<nav class="sub">${items.map(([h,l])=>`<a href="#${h}" aria-current="${h===cur}">${esc(l)}</a>`).join("")}</nav>`}
+const COMB_TABS=[["combustible","Registrar tanqueo"],["comb-registros","Registros"],["comb-resumen","Resumen por placa"]];
+const MANT_TABS=[["mantenimiento","Preventivos"],["mant-correctivos","Correctivos"],["mant-planes","Planes"]];
+
+function render(){
+  if(S.rol!=="admin"&&S.rol!=="conductor")return vAcceso();
+  document.querySelectorAll("nav.main,.centro").forEach(x=>x.hidden=false);
+  let r=route();if(S.rol==="conductor"&&!["combustible","comb-registros"].includes(r))r="combustible";
+  setNav(r);$("#navAjustes").hidden=!S.canEdit;
+  document.querySelectorAll('[data-nav="inicio"],[data-nav="mant"]').forEach(a=>a.hidden=S.rol==="conductor");$(".centro").hidden=S.rol==="conductor";
+  const sel=$("#selCentro");const cs=cfg().centros;
+  sel.innerHTML=`<option value="">Todos</option>`+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
+  sel.value=S.centro;
+  const app=$("#app");
+  if(false){app.innerHTML=`<div class="card section"><h2>No se pudo abrir la base de datos</h2><p class="muted">Para registrar y ver tanqueos hay que abrir este aplicativo con una cuenta de Claude que tenga acceso. Si ya iniciaste sesión, recarga la página.</p></div>`;return}
+  derivar();
+  let html="";
+  if(S.slow&&!S.loaded.tanqueos)html+=`<div class="notice warn" style="margin-bottom:12px">Los datos están tardando en llegar. Revisa la conexión; la página seguirá intentando.</div>`;
+  const av=S.rol==="admin"?avisosPlanes():[];const navM=document.querySelector('[data-nav="mant"]');navM.textContent="Mantenimiento"+(av.length?" ("+av.length+")":"");
+  if(av.length&&!r.startsWith("mant-planes"))html+=`<div class="notice ${av.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:14px"><b>Cambio de aceite cerca o vencido:</b><ul style="margin:6px 0 0;padding-left:18px">${av.map(x=>`<li>${esc(avisoTexto(x))}</li>`).join("")}</ul></div>`;
+  if(S.rol==="conductor"){html=`<h1>Hola, ${esc(S.nombre.split(" ")[0])}</h1>`+subnav([["combustible","Registrar tanqueo"],["comb-registros","Mis tanqueos"]],r)+(r==="comb-registros"?vRegistros():vTanqueo())}
+  else if(r==="inicio")html+=vInicio();
+  else if(r.startsWith("comb")){html+=`<h1>Combustible</h1>`+subnav(COMB_TABS,r)+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vResumen():vTanqueo())}
+  else if(r.startsWith("mant")){html+=`<h1>Mantenimiento</h1>`+subnav(MANT_TABS,r==="mant-nuevo"?"mantenimiento":r==="mant-falla"?"mant-correctivos":r)+(r==="mant-nuevo"?vMantNuevo():r==="mant-correctivos"?vCorrectivos():r==="mant-falla"?vFalla():r==="mant-planes"?vPlanes():vPreventivos())}
+  else if(r==="ajustes")html+=vAjustes();
+  else html+=vInicio();
+  const keep=captureForm();app.innerHTML=html;restoreForm(keep);bind(r);
+}
+// conserva lo digitado en formularios cuando llegan datos nuevos en vivo
+function captureForm(){const o={};document.querySelectorAll("#app [data-keep]").forEach(el=>{if(el.type==="file")return;o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function restoreForm(o){Object.entries(o).forEach(([id,v])=>{const el=document.getElementById(id);if(!el)return;if(el.type==="checkbox")el.checked=v;else el.value=v})}
+
+/* ---------- INICIO ---------- */
+function vInicio(){
+  const ts=tanqCentro();const mes=today().slice(0,7);const tm=ts.filter(t=>t.fecha&&t.fecha.startsWith(mes)&&t.galones>0);
+  const planes=S.planes.filter(p=>{const e=eqById(p.equipo);return e&&(!S.centro||e.centro===S.centro)}).map(p=>({p,s:estadoPlan(p)}));
+  const venc=planes.filter(x=>x.s.estado==="VENCIDO").length,prox=planes.filter(x=>x.s.estado==="PRÓXIMO").length;
+  const rev=ts.filter(t=>t.validacion==="Revisar"||(t.validacion==="Pendiente"&&t._d&&t._d.flags.length)).length;
+  const ult=[...ts].sort((a,b)=>key(b)<key(a)?-1:1).slice(0,5);
+  return`<div class="hd"><div><h1>${esc(S.centro?centroNombre(S.centro):"Todos los centros")}</h1><p class="muted" style="margin:4px 0 0">Control de combustible y mantenimiento de la flota SERSAN.</p></div></div>
+  <div class="menu-big">
+    <a href="#combustible"><span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg></span>
+      <span class="t">Combustible</span><span class="d">Vehículos, maquinaria y equipos menores (canguros y planta, malacate). Cada conductor registra su tanqueo con foto del km u horómetro y foto de la factura.</span><span class="cta">Registrar tanqueo →</span></a>
+    <a href="#mantenimiento"><span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+      <span class="t">Mantenimiento</span><span class="d">Preventivos (cambios de aceite con aviso a 500 km) y correctivos (fallas) de vehículos, maquinaria y equipos menores.</span><span class="cta">Ver alertas →</span></a>
+  </div>
+  <div class="grid g4">
+    <div class="stat"><div class="k">Tanqueos ${esc(mesLabel(mes))}</div><div class="v">${tm.length}</div></div>
+    <div class="stat"><div class="k">Galones ${esc(mesLabel(mes))}</div><div class="v">${nf(tm.reduce((a,t)=>a+(t.galones||0),0),1)}</div></div>
+    <div class="stat"><div class="k">Valor ${esc(mesLabel(mes))}</div><div class="v">${money(tm.reduce((a,t)=>a+(t.valor||0),0))}</div></div>
+    <div class="stat"><div class="k">Mantenimientos vencidos / próximos</div><div class="v"><span style="color:var(--bad)">${venc}</span> / <span style="color:var(--warn)">${prox}</span></div></div>
+  </div>
+  ${rev?`<p class="notice warn" style="margin-top:14px"><b>${rev} registro${rev>1?"s":""} de combustible por revisar</b> (precio fuera de referencia, sin fotos o marcado para revisar). <a href="#comb-registros">Ver registros</a></p>`:""}
+  <h2 style="margin:22px 0 10px">Últimos tanqueos</h2>${tablaTanqueos(ult,true)}`;
+}
+
+/* ---------- COMBUSTIBLE: registrar ---------- */
+function eqOptions(filtro,sel){const es=eqCentro().filter(e=>e.activo!==false&&filtro(e)).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
+  const g={};es.forEach(e=>(g[e.tipo]=g[e.tipo]||[]).push(e));
+  return`<option value="">Selecciona…</option>`+Object.entries(g).map(([t,l])=>`<optgroup label="${esc(t)}">${l.map(e=>`<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.id)}${e.nombre&&e.nombre!==e.id?" · "+esc(e.nombre):""}</option>`).join("")}</optgroup>`).join("")}
+function condOptions(){const cs=cfg().conductores.filter(c=>!S.centro||!c.centro||c.centro===S.centro).map(c=>c.nombre).sort();return`<option value="">Selecciona…</option>`+cs.map(n=>`<option>${esc(n)}</option>`).join("")}
+function vTanqueo(){
+  if(!S.canWrite)return`<div class="notice">Tienes acceso solo de lectura. Pide al administrador acceso de Colaborador para registrar tanqueos.</div>`;
+  if(!S.centro&&cfg().centros.length>1)return`<div class="notice">Elige primero el centro de costos arriba.</div>`;
+  return`<form id="fTanq" class="card section" novalidate>
+  <div class="form">
+    <label class="f">Fecha<input type="date" id="t_fecha" data-keep value="${today()}" required></label>
+    <label class="f">Hora<input type="time" id="t_hora" data-keep value="${nowHM()}" required></label>
+    ${S.rol==="conductor"?`<label class="f">Conductor / operador<select id="t_cond" disabled><option>${esc(S.nombre)}</option></select></label>`:`<label class="f">Conductor / operador<select id="t_cond" data-keep required>${condOptions()}</select></label>`}
+    <label class="f">Placa o equipo<select id="t_eq" data-keep required>${eqOptions(()=>true)}</select></label>
+    <label class="f">Combustible<select id="t_comb" data-keep>${Object.keys(cfg().precios).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
+    <label class="f" id="t_lect_w"><span id="t_lbl_lect">Kilometraje</span><input id="t_lect" data-keep inputmode="decimal" placeholder="Ej. 61827" required><span class="h" id="t_hint_lect"></span></label>
+    <label class="chk full" id="t_solo_wrap" hidden><input type="checkbox" id="t_solo" data-keep> Solo reporto la lectura del horómetro (no hubo tanqueo)</label>
+    <label class="f" data-tq>Galones<input id="t_gal" data-keep inputmode="decimal" placeholder="Ej. 14,557"><span class="h">Tal como sale en la factura, con decimales.</span></label>
+    <label class="f" data-tq>Valor total (COP)<input id="t_val" data-keep inputmode="numeric" placeholder="Ej. 166241"></label>
+  </div>
+  <div id="t_calc"></div>
+  <div class="grid g2">
+    <div class="photo" id="t_ph1"><b id="t_lbl_foto1">Foto del kilometraje (tablero)</b><input type="file" id="t_f1" accept="image/*" capture="environment"><img id="t_p1" alt="" hidden></div>
+    <div class="photo" data-tq><b>Foto de la factura o recibo</b><input type="file" id="t_f2" accept="image/*" capture="environment"><img id="t_p2" alt="" hidden></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="t_sinfoto" data-keep> No tengo alguna de las fotos (explica por qué en observaciones; el registro quedará para revisar)</label>
+  <label class="f">Observaciones<textarea id="t_obs" data-keep placeholder="Ej. número de factura, estación, tanqueo parcial…"></textarea></label>
+  <div id="t_err" class="notice bad" hidden></div>
+  <div class="row end"><button class="btn primary" id="t_btn" type="submit">Guardar tanqueo</button></div>
+  </form>`;
+}
+function bindTanqueo(){
+  const f=$("#fTanq");if(!f)return;
+  const eq=$("#t_eq"),solo=$("#t_solo");
+  const prev=(inp,img)=>inp.addEventListener("change",()=>{const fl=inp.files[0];if(fl){img.src=URL.createObjectURL(fl);img.hidden=false}else img.hidden=true});
+  prev($("#t_f1"),$("#t_p1"));prev($("#t_f2"),$("#t_p2"));
+  const upd=()=>{
+    const e=eqById(eq.value);const horas=e&&e.medidor==="Horas";const na=e&&e.medidor==="N/A";
+    $("#t_lect_w").hidden=na;$("#t_ph1").hidden=na;if(na)$("#t_lect").value="";
+    $("#t_lbl_lect").textContent=horas?"Horómetro (horas)":"Kilometraje";
+    $("#t_lbl_foto1").textContent=horas?"Foto del horómetro":"Foto del kilometraje (tablero)";
+    $("#t_solo_wrap").hidden=!horas;if(!horas)solo.checked=false;
+    f.querySelectorAll("[data-tq]").forEach(x=>x.hidden=solo.checked);
+    const ult=e?lecturaActual(e.id):{};
+    $("#t_hint_lect").textContent=ult.lectura!=null?"Última lectura: "+nf(ult.lectura,horas?1:0)+(horas?" h":" km")+" ("+fmtFecha(ult.fecha)+")":"";
+    calc();
+  };
+  const calc=()=>{
+    const e=eqById(eq.value);const L=num($("#t_lect").value),G=num($("#t_gal").value),V=int($("#t_val").value);const out=$("#t_calc");
+    if(!e){out.innerHTML="";return}
+    const horas=e.medidor==="Horas";const ant=lecturaActual(e.id).lectura;const rec=L!=null&&ant!=null?L-ant:null;
+    const ppg=G>0&&V>0?V/G:null;const ref=cfg().precios[$("#t_comb").value];const warn=[];
+    if(rec!=null&&rec<0)warn.push("La lectura es menor que la última registrada ("+nf(ant,horas?1:0)+"). Revisa el número.");
+    if(!horas&&rec!=null&&rec>2000)warn.push("Son más de 2.000 km desde el último tanqueo. Revisa el número.");
+    if(ppg&&ref&&Math.abs(ppg-ref)>(cfg().tolerancia||5))warn.push("El precio por galón ("+money(ppg)+") no coincide con la referencia ("+money(ref)+"). Revisa galones y valor.");
+    out.innerHTML=`<div class="calc"><div><span>Valor por galón</span><b>${ppg?money(ppg):"—"}</b></div>
+    <div><span>${horas?"Horas trabajadas":"Km recorridos"} desde el anterior</span><b>${rec!=null?nf(rec,horas?1:0):"—"}</b></div>
+    <div><span>${horas?"Horas por galón":"Rendimiento (km/gal)"}</span><b>${rec>0&&G>0?nf(rec/G,2):"—"}</b></div>
+    <div><span>${horas?"Galones por hora":"Consumo (gal/100 km)"}</span><b>${rec>0&&G>0?nf(horas?G/rec:G/rec*100,2):"—"}</b></div></div>
+    ${warn.map(w=>`<p class="notice warn small" style="margin:8px 0 0">${esc(w)}</p>`).join("")}`;
+  };
+  eq.addEventListener("change",()=>{const e=eqById(eq.value);if(e){if(e.combustible)$("#t_comb").value=e.combustible;if(e.conductor&&!$("#t_cond").value&&!$("#t_cond").disabled){const o=[...$("#t_cond").options].find(o=>o.value===e.conductor);if(o)$("#t_cond").value=e.conductor}}upd()});
+  solo.addEventListener("change",upd);
+  ["#t_lect","#t_gal","#t_val","#t_comb"].forEach(s=>$(s).addEventListener("input",calc));
+  upd();
+  f.addEventListener("submit",async ev=>{ev.preventDefault();
+    const err=$("#t_err");err.hidden=true;const e=eqById(eq.value);const sl=solo.checked;
+    const d={fecha:$("#t_fecha").value,hora:$("#t_hora").value,conductor:$("#t_cond").value,equipo:eq.value,lectura:num($("#t_lect").value),galones:sl?null:num($("#t_gal").value),valor:sl?null:int($("#t_val").value),combustible:sl?null:$("#t_comb").value,observaciones:$("#t_obs").value.trim()};
+    const f1=$("#t_f1").files[0],f2=sl?null:$("#t_f2").files[0],sin=$("#t_sinfoto").checked;
+    const faltan=[];if(!d.fecha)faltan.push("fecha");if(!d.hora)faltan.push("hora");if(!d.conductor)faltan.push("conductor");if(!e)faltan.push("placa o equipo");const na=e&&e.medidor==="N/A";if(na)d.lectura=null;if(!na&&d.lectura==null)faltan.push(e&&e.medidor==="Horas"?"horómetro":"kilometraje");
+    if(!sl){if(!(d.galones>0))faltan.push("galones");if(!(d.valor>0))faltan.push("valor")}
+    if(!sin){if(!na&&!f1)faltan.push("foto del "+(e&&e.medidor==="Horas"?"horómetro":"kilometraje"));if(!sl&&!f2)faltan.push("foto de la factura")}
+    else if(!d.observaciones)faltan.push("observaciones (explica por qué falta la foto)");
+    if(faltan.length){err.textContent="Falta: "+faltan.join(", ")+".";err.hidden=false;return}
+    const btn=$("#t_btn");btn.disabled=true;btn.textContent="Subiendo fotos…";
+    try{
+      const ref=d.equipo+"-"+d.fecha;
+      const fl=f1&&!na?await subirFoto(f1,ref):null;const ff=f2?await subirFoto(f2,ref):null;
+      btn.textContent="Guardando…";
+      await S.db.collection("tanqueos").add({...d,medidor:e.medidor,tipo:e.tipo,centro:e.centro,fotoLectura:fl,fotoFactura:ff,validacion:sin?"Revisar":"Pendiente",email:S.email,creado:new Date().toISOString(),creadoPor:S.email});
+      toast("Tanqueo guardado: "+d.equipo+" · "+fmtFecha(d.fecha));
+      ["#t_lect","#t_gal","#t_val","#t_obs"].forEach(s=>$(s).value="");$("#t_sinfoto").checked=false;solo.checked=false;
+      ["#t_f1","#t_f2"].forEach(s=>$(s).value="");["#t_p1","#t_p2"].forEach(s=>$(s).hidden=true);upd();
+    }catch(x){err.textContent=dbErr(x);err.hidden=false}
+    finally{btn.disabled=false;btn.textContent="Guardar tanqueo"}
+  });
+}
+function dbErr(x){const c=x&&x.code;if(c==="invalid_argument")return"No tienes permiso para guardar en este aplicativo, o un dato no es válido. Pide acceso de Colaborador al administrador.";if(c==="quota_exceeded")return"Se llenó el espacio de la base de datos. Avisa al administrador.";if(c==="resource_exhausted")return"Demasiados envíos seguidos. Espera un momento e intenta de nuevo.";if(c==="unavailable")return"No hay conexión con la base de datos. Intenta de nuevo en un momento.";return(x&&x.message)||"No se pudo guardar. Intenta de nuevo."}
+
+/* ---------- COMBUSTIBLE: registros ---------- */
+function mesesDisp(){const s=new Set(tanqCentro().map(t=>(t.fecha||"").slice(0,7)).filter(Boolean));s.add(today().slice(0,7));return[...s].sort().reverse()}
+function mesDefecto(){if(S.mes!=="")return S.mes;const m=mesesDisp();const conDatos=m.find(x=>tanqCentro().some(t=>t.fecha&&t.fecha.startsWith(x)));return conDatos||m[0]}
+function filtrosHtml(extra){const m=mesDefecto();return`<div class="row" style="margin-bottom:12px">
+  <label class="f" style="flex:0 1 180px">Mes<select id="fMes">${mesesDisp().map(x=>`<option value="${x}" ${x===m?"selected":""}>${esc(mesLabel(x))}</option>`).join("")}<option value="*" ${m==="*"?"selected":""}>Todos los meses</option></select></label>${extra||""}</div>`}
+function tablaTanqueos(list,corta){
+  if(!list.length)return`<div class="notice">Todavía no hay tanqueos en este periodo. El primero aparecerá aquí apenas un conductor lo registre en <a href="#combustible">Registrar tanqueo</a>.</div>`;
+  return`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Conductor</th><th>Placa / equipo</th>${corta?"":"<th>Combustible</th>"}<th class="n">Km / horas</th><th class="n">Galones</th><th class="n">Valor</th>${corta?"":`<th class="n">$/gal</th><th class="n">Recorrido</th><th class="n">Rend.</th><th class="n">Consumo</th>`}<th>Fotos</th><th>Estado</th>${corta?"":"<th>Alertas</th>"}</tr></thead><tbody>
+  ${list.map(t=>{const d=t._d||{flags:[]};const h=t.medidor==="Horas";return`<tr class="click" data-tid="${esc(t.id)}" tabindex="0"><td>${fmtFecha(t.fecha)}</td><td>${esc(t.hora)}</td><td>${esc(t.conductor)}</td><td><b>${esc(t.equipo)}</b></td>${corta?"":`<td>${esc(t.combustible||"Solo lectura")}</td>`}
+  <td class="n">${nf(t.lectura,h?1:0)}${t.lectura!=null?(h?" h":" km"):""}</td><td class="n">${nf(t.galones,3)}</td><td class="n">${money(t.valor)}</td>
+  ${corta?"":`<td class="n">${d.ppg?money(d.ppg):"—"}</td><td class="n">${d.rec!=null?nf(d.rec,h?1:0):"—"}</td><td class="n">${d.rend?nf(d.rend,2)+(h?" h/gal":" km/gal"):"—"}</td><td class="n">${d.cons?nf(d.cons,2)+(h?" gal/h":" gal/100km"):"—"}</td>`}
+  <td>${fotoChips(t)}</td><td>${estadoPill(t.validacion)}</td>${corta?"":`<td><div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div></td>`}</tr>`}).join("")}
+  </tbody></table></div>`;
+}
+function fotoChips(t){if(t.historico)return`<span class="pill p-info" title="Importado del Excel; las fotos están en el chat">Excel</span>`;if(t.medidor==="N/A")return t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`;const a=t.fotoLectura?`<span class="pill p-ok">${t.medidor==="Horas"?"Horóm.":"Km"}</span>`:`<span class="pill p-mut">${t.medidor==="Horas"?"Horóm.":"Km"} —</span>`;if(!(t.galones>0))return a;const b=t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`;return`<div class="flags">${a}${b}</div>`}
+function vRegistros(){
+  const m=mesDefecto();const fe=ls.get("fEq")||"";const fs=ls.get("fEst")||"";
+  let ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m));
+  if(fe)ts=ts.filter(t=>t.equipo===fe);if(fs)ts=ts.filter(t=>fs==="alertas"?t._d.flags.length:t.validacion===fs);
+  ts.sort((a,b)=>key(b)<key(a)?-1:1);
+  const eqs=[...new Set(tanqCentro().map(t=>t.equipo))].sort();
+  const tot=ts.reduce((a,t)=>(a.g+=t.galones||0,a.v+=t.valor||0,a),{g:0,v:0});
+  return filtrosHtml(`<label class="f" style="flex:0 1 170px">Placa / equipo<select id="fEq"><option value="">Todos</option>${eqs.map(e=>`<option ${e===fe?"selected":""}>${esc(e)}</option>`).join("")}</select></label>
+  <label class="f" style="flex:0 1 170px">Estado<select id="fEst"><option value="">Todos</option>${ESTADOS.map(e=>`<option ${e===fs?"selected":""}>${e}</option>`).join("")}<option value="alertas" ${fs==="alertas"?"selected":""}>Con alertas</option></select></label>
+  <span class="spacer"></span><button class="btn" id="bCsv" type="button" ${S.rol==="conductor"?"hidden":""}>Descargar Excel (CSV)</button>`)+
+  `<p class="muted small" style="margin:0 0 8px">${ts.length} registros · ${nf(tot.g,3)} galones · ${money(tot.v)}. Toca una fila para ver las fotos${S.canEdit?" y validar o corregir":""}.</p>`+tablaTanqueos(ts,false);
+}
+function csvTanqueos(ts){
+  const cols=["Fecha","Hora","Centro de costos","Conductor","Placa / equipo","Tipo","Combustible","Medidor","Lectura","Galones","Valor (COP)","Valor por galón","Lectura anterior","Recorrido desde anterior","Rendimiento","Consumo","Validación","Alertas","Foto lectura","Foto factura","Observaciones"];
+  const q=v=>{const s=v==null?"":String(v);return/[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const dec=(v,d)=>v==null||v===""||isNaN(v)?"":Number(v).toFixed(d).replace(".",",");
+  const rows=ts.map(t=>{const d=t._d||{flags:[]};return[fmtFecha(t.fecha),t.hora,centroNombre(t.centro),t.conductor,t.equipo,t.tipo,t.combustible||"Solo lectura",t.medidor,dec(t.lectura,1),dec(t.galones,3),t.valor??"",dec(d.ppg,0),dec(d.ant,1),dec(d.rec,1),dec(d.rend,2),dec(d.cons,2),t.validacion,d.flags.map(f=>f[1]).join(" | "),t.fotoLectura?"Sí":"No",t.fotoFactura?"Sí":(t.galones>0?"No":""),t.observaciones]});
+  return"﻿"+[cols,...rows].map(r=>r.map(q).join(";")).join("\r\n");
+}
+function bindFiltros(){const fm=$("#fMes");if(fm)fm.addEventListener("change",()=>{S.mes=fm.value;render()});
+  const fe=$("#fEq");if(fe)fe.addEventListener("change",()=>{ls.set("fEq",fe.value);render()});
+  const fs=$("#fEst");if(fs)fs.addEventListener("change",()=>{ls.set("fEst",fs.value);render()});
+  const b=$("#bCsv");if(b)b.addEventListener("click",async()=>{const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m)).sort((a,b)=>key(a)<key(b)?-1:1);
+    try{descargar({filename:"Combustible_SERSAN_"+(S.centro?centroNombre(S.centro).replace(/\s+/g,"_"):"todos")+"_"+(m==="*"?"todo":m)+".csv",data:csvTanqueos(ts)});toast("Archivo listo")}catch(e){toast("No se descargó el archivo")}});
+  document.querySelectorAll("tr[data-tid]").forEach(tr=>{const o=()=>abrirTanqueo(tr.dataset.tid);tr.addEventListener("click",o);tr.addEventListener("keydown",e=>{if(e.key==="Enter")o()})});
+}
+
+function descargar({filename,data}){const b=new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+/* ---------- detalle de tanqueo ---------- */
+function cerrarModal(){$("#modalRoot").innerHTML=""}
+function abrirTanqueo(id){
+  const t=S.tanqueos.find(x=>x.id===id);if(!t)return;const d=t._d||{flags:[]};const h=t.medidor==="Horas";
+  $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Detalle del tanqueo">
+  <div class="hd"><div><h2>${esc(t.equipo)} · ${fmtFecha(t.fecha)} ${esc(t.hora)}</h2><p class="muted" style="margin:2px 0 0">${esc(t.conductor)} · ${esc(centroNombre(t.centro))}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
+  <div class="kv"><div><span>${h?"Horómetro":"Kilometraje"}</span><b>${nf(t.lectura,h?1:0)}</b></div><div><span>Galones</span><b>${nf(t.galones,3)}</b></div><div><span>Valor</span><b>${money(t.valor)}</b></div><div><span>Valor por galón</span><b>${d.ppg?money(d.ppg):"—"}</b></div>
+  <div><span>Lectura anterior</span><b>${nf(d.ant,h?1:0)}</b></div><div><span>${h?"Horas trabajadas":"Km recorridos"}</span><b>${nf(d.rec,h?1:0)}</b></div><div><span>${h?"Horas/gal":"Km/gal"}</span><b>${d.rend?nf(d.rend,2):"—"}</b></div><div><span>${h?"Gal/hora":"Gal/100 km"}</span><b>${d.cons?nf(d.cons,2):"—"}</b></div></div>
+  ${d.flags.length?`<div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div>`:""}
+  <div class="pics"><figure><img id="im1" alt="Foto del ${h?"horómetro":"kilometraje"}"><figcaption class="small muted">Foto del ${h?"horómetro":"kilometraje"}</figcaption></figure>
+  ${t.galones>0?`<figure><img id="im2" alt="Foto de la factura"><figcaption class="small muted">Factura</figcaption></figure>`:""}</div>
+  ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validación (administrador)</h3>
+   <div class="form"><label class="f">Estado<select id="v_est">${ESTADOS.map(e=>`<option ${e===t.validacion?"selected":""}>${e}</option>`).join("")}</select></label>
+   <label class="f">${h?"Horómetro":"Kilometraje"}<input id="v_lect" inputmode="decimal" value="${t.lectura??""}"></label>
+   <label class="f">Galones<input id="v_gal" inputmode="decimal" value="${t.galones??""}"></label>
+   <label class="f">Valor (COP)<input id="v_val" inputmode="numeric" value="${t.valor??""}"></label>
+   <label class="f full">Observaciones<textarea id="v_obs">${esc(t.observaciones)}</textarea></label></div>
+   <div class="row"><button class="btn danger sm" type="button" id="v_del">Borrar registro</button><span id="v_conf" class="small" hidden>¿Seguro? <button class="btn danger sm" type="button" id="v_del2">Sí, borrar</button></span><span class="spacer"></span><button class="btn primary" type="submit">Guardar cambios</button></div></form>`
+   :`<p><b>Estado:</b> ${estadoPill(t.validacion)}</p>${t.observaciones?`<p class="small">${esc(t.observaciones)}</p>`:""}`}
+  </div></div>`;
+  cargarFoto(t.fotoLectura,$("#im1"));if($("#im2"))cargarFoto(t.fotoFactura,$("#im2"));
+  $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
+  const fv=$("#fVal");if(fv){
+    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
+    $("#v_del").onclick=()=>$("#v_conf").hidden=false;
+    $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
+  }
+}
+
+/* ---------- COMBUSTIBLE: resumen ---------- */
+function vResumen(){
+  const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m));
+  const grupos={};ts.forEach(t=>{(grupos[t.equipo]=grupos[t.equipo]||[]).push(t)});
+  const filas=Object.entries(grupos).map(([id,l])=>{const e=eqById(id)||{tipo:l[0].tipo,medidor:l[0].medidor};const lect=l.filter(t=>t.lectura!=null).map(t=>t.lectura);
+    const g=l.reduce((a,t)=>a+(t.galones||0),0),v=l.reduce((a,t)=>a+(t.valor||0),0);const conRend=l.filter(t=>t._d.rec>0&&t.galones>0);
+    const rec=conRend.reduce((a,t)=>a+t._d.rec,0),gr=conRend.reduce((a,t)=>a+t.galones,0);const conds=[...new Set(l.map(t=>t.conductor))];
+    return{id,e,n:l.filter(t=>t.galones>0).length,cond:conds.length>1?"Varios":conds[0],comb:[...new Set(l.map(t=>t.combustible).filter(Boolean))].join(", "),pri:lect.length?Math.min(...lect):null,ult:lect.length?Math.max(...lect):null,g,v,rend:gr?rec/gr:null,cons:rec?(e.medidor==="Horas"?gr/rec:gr/rec*100):null,alert:l.reduce((a,t)=>a+t._d.flags.length,0)}});
+  const sec=(tipo,unidad)=>{const fs=filas.filter(f=>f.e.tipo===tipo).sort((a,b)=>a.id.localeCompare(b.id));if(!fs.length)return"";const h=unidad==="h";
+    const T=fs.reduce((a,f)=>(a.n+=f.n,a.g+=f.g,a.v+=f.v,a.a+=f.ult!=null&&f.pri!=null?f.ult-f.pri:0,a),{n:0,g:0,v:0,a:0});
+    return`<h2 style="margin:18px 0 8px">${tipo==="Vehículo"?"Vehículos · por kilometraje":"Maquinaria · por horas"}</h2><div class="tbl"><table><thead><tr><th>${h?"Equipo":"Placa"}</th><th>${h?"Operador":"Conductor"}</th><th class="n">Tanqueos</th><th>Combustible</th><th class="n">Primera lectura</th><th class="n">Última lectura</th><th class="n">${h?"Horas":"Km"} acumulados</th><th class="n">Galones</th><th class="n">Valor</th><th class="n">${h?"Horas/gal":"Km/gal"}</th><th class="n">${h?"Gal/hora":"Gal/100 km"}</th><th>Alertas</th></tr></thead><tbody>
+    ${fs.map(f=>`<tr><td><b>${esc(f.id)}</b></td><td>${esc(f.cond)}</td><td class="n">${f.n}</td><td>${esc(f.comb)}</td><td class="n">${nf(f.pri,h?1:0)}</td><td class="n">${nf(f.ult,h?1:0)}</td><td class="n">${f.ult!=null?nf(f.ult-f.pri,h?1:0):"—"}</td><td class="n">${nf(f.g,3)}</td><td class="n">${money(f.v)}</td><td class="n">${f.rend?nf(f.rend,2):"—"}</td><td class="n">${f.cons?nf(f.cons,2):"—"}</td><td>${f.alert?`<span class="pill p-warn">${f.alert}</span>`:`<span class="pill p-ok">OK</span>`}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${T.n}</td><td></td><td></td><td></td><td class="n">${nf(T.a,h?1:0)}</td><td class="n">${nf(T.g,3)}</td><td class="n">${money(T.v)}</td><td colspan="3"></td></tr></tfoot></table></div>`};
+  const secMenor=fl=>{const fs=fl.filter(f=>f.e.tipo==="Equipo menor").sort((a,b)=>a.id.localeCompare(b.id));if(!fs.length)return"";const T=fs.reduce((a,f)=>(a.n+=f.n,a.g+=f.g,a.v+=f.v,a),{n:0,g:0,v:0});
+    return`<h2 style="margin:18px 0 8px">Equipos menores · sin medidor</h2><div class="tbl"><table><thead><tr><th>Equipo</th><th>Responsable</th><th class="n">Tanqueos</th><th>Combustible</th><th class="n">Galones</th><th class="n">Valor</th><th>Alertas</th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.id)}</b></td><td>${esc(f.cond)}</td><td class="n">${f.n}</td><td>${esc(f.comb)}</td><td class="n">${nf(f.g,3)}</td><td class="n">${money(f.v)}</td><td>${f.alert?`<span class="pill p-warn">${f.alert}</span>`:`<span class="pill p-ok">OK</span>`}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${T.n}</td><td></td><td class="n">${nf(T.g,3)}</td><td class="n">${money(T.v)}</td><td></td></tr></tfoot></table></div>`};
+  const G=filas.reduce((a,f)=>(a.g+=f.g,a.v+=f.v,a.n+=f.n,a),{g:0,v:0,n:0});
+  const completos=ts.filter(t=>t.galones>0&&t.fotoLectura&&t.fotoFactura).length;
+  return filtrosHtml(`<span class="spacer"></span><button class="btn" id="bCsv" type="button" >Descargar registros (CSV)</button>`)+
+  `<div class="grid g4"><div class="stat"><div class="k">Tanqueos</div><div class="v">${G.n}</div></div><div class="stat"><div class="k">Galones</div><div class="v">${nf(G.g,1)}</div></div><div class="stat"><div class="k">Valor total</div><div class="v">${money(G.v)}</div></div><div class="stat"><div class="k">Con fotos completas</div><div class="v">${completos} / ${G.n}</div></div></div>`+
+  (filas.length?sec("Vehículo","km")+sec("Maquinaria","h")+secMenor(filas):`<div class="notice" style="margin-top:14px">No hay tanqueos en ${esc(mesLabel(m==="*"?"":m))}.</div>`)+
+  `<p class="muted small" style="margin-top:10px">Rendimiento = ${"recorrido desde el tanqueo anterior ÷ galones del tanqueo actual"}, igual que en el Excel. Los acumulados son última lectura − primera lectura del periodo.</p>`;
+}
+
+/* ---------- MANTENIMIENTO ---------- */
+function planesCentro(){return S.planes.filter(p=>{const e=eqById(p.equipo);return e&&(!S.centro||e.centro===S.centro)})}
+const uTxt=p=>p.unidad==="Días"?" días":p.unidad==="Horas"?" h":" km";const uDec=p=>p.unidad==="Horas"?1:0;
+function avisosPlanes(){return planesCentro().map(p=>({p,s:estadoPlan(p)})).filter(x=>x.s.estado==="VENCIDO"||x.s.estado==="PRÓXIMO")}
+function avisoTexto({p,s}){return p.equipo+": "+p.actividad+" — "+(s.rest>=0?"faltan "+nf(s.rest,uDec(p))+uTxt(p):"pasado por "+nf(-s.rest,uDec(p))+uTxt(p))}
+function vPreventivos(){
+  const ps=planesCentro().map(p=>({p,s:estadoPlan(p)}));
+  const ord={"VENCIDO":0,"PRÓXIMO":1,"OK":2,"Sin datos":3};ps.sort((a,b)=>ord[a.s.estado]-ord[b.s.estado]||((a.s.rest??1e9)-(b.s.rest??1e9)));
+  const cards=!ps.length?`<div class="notice">No hay planes de cambio de aceite para este centro. ${S.canEdit?`Créalos en <a href="#mant-planes">Planes</a>.`:"El administrador debe crearlos."}</div>`:
+  `<div class="alerts">${ps.map(({p,s})=>`<div class="alert">
+    <div class="row"><span class="eq">${esc(p.equipo)}</span><span class="spacer"></span><span class="pill ${s.cls}">${esc(s.estado)}</span></div>
+    <div><b>${esc(p.actividad)}</b> <span class="muted small">cada ${nf(p.intervalo)}${uTxt(p)} · aviso a ${nf(avisoDe(p))}${uTxt(p)}</span></div>
+    <div class="bar"><i class="${s.estado==="VENCIDO"?"bad":s.estado==="PRÓXIMO"?"warn":""}" style="width:${s.pct!=null?Math.min(100,Math.max(0,s.pct*100)).toFixed(0):0}%"></i></div>
+    <div class="small">${s.usado!=null?(s.rest>=0?`Faltan <b>${nf(s.rest,uDec(p))}${uTxt(p)}</b>`:`<b style="color:var(--bad)">Pasado por ${nf(-s.rest,uDec(p))}${uTxt(p)}</b>`)+` · próximo a los ${nf((p.baseLectura||0)+p.intervalo,uDec(p))}${uTxt(p)}`:"Falta la lectura del último cambio o la lectura actual"}</div>
+    <div class="small muted">Último cambio: ${p.unidad==="Días"?fmtFecha(p.baseFecha):nf(p.baseLectura,uDec(p))+uTxt(p)+(p.baseFecha?" ("+fmtFecha(p.baseFecha)+")":"")}${s.act!=null&&p.unidad!=="Días"?` · Actual: ${nf(s.act,uDec(p))}${uTxt(p)}`:""}</div>
+    ${S.canWrite?`<a class="btn sm" href="#mant-nuevo" data-plan="${esc(p.id)}" style="align-self:flex-start;text-decoration:none">Registrar cambio de aceite</a>`:""}
+  </div>`).join("")}</div>`;
+  return`<div class="hd" style="margin-bottom:10px"><p class="muted" style="margin:0">Cambios de aceite. La lectura actual sale del último tanqueo o mantenimiento registrado; se avisa cuando falten ${"500 km"} (o lo que diga cada plan).</p>${S.canWrite?`<a class="btn primary" href="#mant-nuevo" style="text-decoration:none">Registrar cambio de aceite</a>`:""}</div>`
+   +cards+`<h2 style="margin:22px 0 8px">Historial de preventivos</h2>`+tablaMant("Preventivo");
+}
+function avisoDe(p){return p.aviso!=null?p.aviso:p.unidad==="Km"?500:p.unidad==="Horas"?25:15}
+function vMantNuevo(){
+  if(!S.canWrite)return`<div class="notice">Tienes acceso solo de lectura.</div>`;
+  return`<h2 style="margin-bottom:10px">Registrar cambio de aceite (preventivo)</h2><form id="fMant" class="card section" novalidate><div class="form">
+  <label class="f">Fecha<input type="date" id="m_fecha" data-keep value="${today()}"></label>
+  <label class="f">Placa o equipo<select id="m_eq" data-keep>${eqOptions(()=>true)}</select></label>
+  <label class="f" id="m_plan_w">Plan que se cumple<select id="m_plan" data-keep></select><span class="h">La alerta de ese plan se reinicia desde esta lectura.</span></label>
+  <label class="f" id="m_lect_w"><span id="m_lbl_lect">Kilometraje</span><input id="m_lect" data-keep inputmode="decimal"><span class="h" id="m_hint"></span></label>
+  <label class="f">Taller o responsable<input id="m_taller" data-keep placeholder="Ej. Lubricentro"></label>
+  <label class="f">Costo total (COP)<input id="m_costo" data-keep inputmode="numeric"></label>
+  <label class="f full">Trabajo realizado<textarea id="m_desc" data-keep placeholder="Ej. cambio de aceite 15W40, filtro de aceite y filtro de combustible"></textarea></label>
+  <label class="f full">Repuestos e insumos<textarea id="m_rep" data-keep placeholder="Opcional"></textarea></label>
+  </div>
+  <div class="photo"><b>Foto de soporte (factura u orden de trabajo, opcional)</b><input type="file" id="m_f" accept="image/*" capture="environment"><img id="m_p" alt="" hidden></div>
+  <div id="m_err" class="notice bad" hidden></div>
+  <div class="row"><a href="#mantenimiento">Volver</a><span class="spacer"></span><button class="btn primary" id="m_btn" type="submit">Guardar cambio de aceite</button></div></form>`;
+}
+function bindMantNuevo(){
+  const f=$("#fMant");if(!f)return;const eq=$("#m_eq"),plan=$("#m_plan");
+  const pend=ls.get("planSel");
+  if(pend){const p=S.planes.find(x=>x.id===pend);if(p)eq.value=p.equipo;ls.set("planSel","")}
+  const upd=()=>{const e=eqById(eq.value);const ps=S.planes.filter(p=>p.equipo===eq.value);
+    const cur=plan.value||pend;plan.innerHTML=`<option value="">Ninguno / otro</option>`+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.actividad)}</option>`).join("");if(ps.some(p=>p.id===cur))plan.value=cur;else if(ps.length===1)plan.value=ps[0].id;
+    const med=e?e.medidor:"Km";$("#m_lect_w").hidden=med==="N/A";$("#m_lbl_lect").textContent=med==="Horas"?"Horómetro (horas)":"Kilometraje";
+    const a=e?lecturaActual(e.id):{};$("#m_hint").textContent=a.lectura!=null?"Última lectura registrada: "+nf(a.lectura,med==="Horas"?1:0):"";};
+  eq.addEventListener("change",upd);upd();
+  $("#m_f").addEventListener("change",()=>{const fl=$("#m_f").files[0];const im=$("#m_p");if(fl){im.src=URL.createObjectURL(fl);im.hidden=false}else im.hidden=true});
+  f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#m_err");err.hidden=true;const e=eqById(eq.value);
+    const d={fecha:$("#m_fecha").value,equipo:eq.value,tipo:"Preventivo",plan:plan.value||null,lectura:e&&e.medidor!=="N/A"?num($("#m_lect").value):null,taller:$("#m_taller").value.trim(),costo:int($("#m_costo").value),estado:"Terminado",descripcion:$("#m_desc").value.trim(),repuestos:$("#m_rep").value.trim()};
+    const falt=[];if(!d.fecha)falt.push("fecha");if(!e)falt.push("placa o equipo");if(!d.descripcion)falt.push("trabajo realizado");if(d.plan){const p=S.planes.find(x=>x.id===d.plan);if(p&&p.unidad!=="Días"&&d.lectura==null)falt.push("lectura (para reiniciar la alerta)")}
+    if(falt.length){err.textContent="Falta: "+falt.join(", ")+".";err.hidden=false;return}
+    const btn=$("#m_btn");btn.disabled=true;btn.textContent="Guardando…";
+    try{const fl=$("#m_f").files[0];const foto=fl?await subirFoto(fl,"mant-"+d.equipo):null;
+      await S.db.collection("mantenimientos").add({...d,tipoEquipo:e.tipo,medidor:e.medidor,centro:e.centro,foto,creado:new Date().toISOString(),creadoPor:S.email});
+      if(d.plan){try{await S.db.doc("planes/"+d.plan).update({baseLectura:d.lectura,baseFecha:d.fecha})}catch(x){toast("Guardado, pero no se pudo reiniciar la alerta del plan.")}}
+      toast("Cambio de aceite guardado");location.hash="#mantenimiento";
+    }catch(x){err.textContent=dbErr(x);err.hidden=false}finally{btn.disabled=false;btn.textContent="Guardar cambio de aceite"}});
+}
+const EST_FALLA=["Abierta","En reparación","Resuelta"];
+const fallaPill=e=>`<span class="pill ${e==="Resuelta"?"p-ok":e==="En reparación"?"p-warn":"p-bad"}">${esc(e||"Abierta")}</span>`;
+function vCorrectivos(){
+  const ms=S.mant.filter(m=>m.tipo==="Correctivo"&&(!S.centro||m.centro===S.centro));
+  const ab=ms.filter(m=>m.estado!=="Resuelta").length;
+  return`<div class="hd" style="margin-bottom:10px"><p class="muted" style="margin:0">Fallas que presentan los vehículos, la maquinaria y los equipos menores. ${ab?`<b>${ab} sin resolver.</b>`:""}</p>${S.canWrite?`<a class="btn primary" href="#mant-falla" style="text-decoration:none">Reportar falla</a>`:""}</div>`+tablaMant("Correctivo");
+}
+function vFalla(){
+  if(!S.canWrite)return`<div class="notice">Tienes acceso solo de lectura.</div>`;
+  return`<h2 style="margin-bottom:10px">Reportar falla (correctivo)</h2><form id="fFalla" class="card section" novalidate><div class="form">
+  <label class="f">Fecha<input type="date" id="c_fecha" data-keep value="${today()}"></label>
+  <label class="f">Placa o equipo<select id="c_eq" data-keep>${eqOptions(()=>true)}</select></label>
+  <label class="f" id="c_lect_w"><span id="c_lbl">Kilometraje</span><input id="c_lect" data-keep inputmode="decimal"></label>
+  <label class="f">Reportado por<select id="c_rep" data-keep>${condOptions()}</select></label>
+  <label class="f full">Falla<textarea id="c_falla" data-keep placeholder="Ej. pierde aceite por el cárter; no arranca en frío"></textarea></label>
+  <label class="f">Estado<select id="c_est" data-keep>${EST_FALLA.map(x=>`<option>${x}</option>`).join("")}</select></label>
+  <label class="f">Taller o responsable<input id="c_taller" data-keep></label>
+  <label class="f">Costo (COP)<input id="c_costo" data-keep inputmode="numeric"></label>
+  <label class="f full">Reparación realizada<textarea id="c_desc" data-keep placeholder="Se puede completar después, cuando se repare"></textarea></label></div>
+  <div class="photo"><b>Foto de la falla o de la factura (opcional)</b><input type="file" id="c_f" accept="image/*" capture="environment"><img id="c_p" alt="" hidden></div>
+  <div id="c_err" class="notice bad" hidden></div>
+  <div class="row"><a href="#mant-correctivos">Volver</a><span class="spacer"></span><button class="btn primary" id="c_btn" type="submit">Guardar falla</button></div></form>`;
+}
+function bindFalla(){const f=$("#fFalla");if(!f)return;const eq=$("#c_eq");
+  const upd=()=>{const e=eqById(eq.value);const med=e?e.medidor:"Km";$("#c_lect_w").hidden=med==="N/A";$("#c_lbl").textContent=med==="Horas"?"Horómetro (horas)":"Kilometraje";if(e&&e.conductor&&!$("#c_rep").value){const o=[...$("#c_rep").options].find(o=>o.value===e.conductor);if(o)$("#c_rep").value=e.conductor}};
+  eq.addEventListener("change",upd);upd();
+  $("#c_f").addEventListener("change",()=>{const fl=$("#c_f").files[0];const im=$("#c_p");if(fl){im.src=URL.createObjectURL(fl);im.hidden=false}else im.hidden=true});
+  f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#c_err");err.hidden=true;const e=eqById(eq.value);
+    const d={fecha:$("#c_fecha").value,equipo:eq.value,tipo:"Correctivo",falla:$("#c_falla").value.trim(),reportadoPor:$("#c_rep").value||null,lectura:e&&e.medidor!=="N/A"?num($("#c_lect").value):null,estado:$("#c_est").value,taller:$("#c_taller").value.trim(),costo:int($("#c_costo").value),descripcion:$("#c_desc").value.trim()};
+    const falt=[];if(!d.fecha)falt.push("fecha");if(!e)falt.push("placa o equipo");if(!d.falla)falt.push("falla");
+    if(falt.length){err.textContent="Falta: "+falt.join(", ")+".";err.hidden=false;return}
+    const btn=$("#c_btn");btn.disabled=true;btn.textContent="Guardando…";
+    try{const fl=$("#c_f").files[0];const foto=fl?await subirFoto(fl,"falla-"+d.equipo):null;
+      await S.db.collection("mantenimientos").add({...d,tipoEquipo:e.tipo,medidor:e.medidor,centro:e.centro,foto,creado:new Date().toISOString(),creadoPor:S.email});
+      toast("Falla guardada");location.hash="#mant-correctivos";
+    }catch(x){err.textContent=dbErr(x);err.hidden=false}finally{btn.disabled=false;btn.textContent="Guardar falla"}});
+}
+function tablaMant(tipo){
+  const ms=S.mant.filter(m=>m.tipo===tipo&&(!S.centro||m.centro===S.centro)).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+  if(!ms.length)return`<div class="notice">${tipo==="Preventivo"?"Aún no hay cambios de aceite registrados.":"No hay fallas reportadas."} Aquí quedará la hoja de vida de cada equipo.</div>`;
+  const tot=ms.reduce((a,m)=>a+(m.costo||0),0);const c=tipo==="Correctivo";
+  return`<p class="muted small" style="margin:0 0 8px">${ms.length} registros · ${money(tot)}</p><div class="tbl"><table><thead><tr><th>Fecha</th><th>Equipo</th>${c?"<th>Falla</th><th>Estado</th>":""}<th>${c?"Reparación":"Trabajo"}</th><th class="n">Lectura</th><th>Taller</th><th class="n">Costo</th><th>Soporte</th></tr></thead><tbody>
+  ${ms.map(m=>`<tr class="click" data-mid="${esc(m.id)}" tabindex="0"><td>${fmtFecha(m.fecha)}</td><td><b>${esc(m.equipo)}</b></td>${c?`<td style="white-space:normal;min-width:200px">${esc(m.falla)}</td><td>${fallaPill(m.estado)}</td>`:""}<td style="white-space:normal;min-width:200px">${esc(m.descripcion||"—")}</td><td class="n">${m.lectura!=null?nf(m.lectura,m.medidor==="Horas"?1:0)+(m.medidor==="Horas"?" h":" km"):"—"}</td><td>${esc(m.taller||"—")}</td><td class="n">${money(m.costo)}</td><td>${m.foto?`<span class="pill p-ok">Foto</span>`:"—"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function abrirMant(id){const m=S.mant.find(x=>x.id===id);if(!m)return;const c=m.tipo==="Correctivo";
+  $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Detalle del mantenimiento"><div class="hd"><div><h2>${esc(m.equipo)} · ${fmtFecha(m.fecha)}</h2><p class="muted" style="margin:2px 0 0">${c?"Correctivo":"Preventivo"}${m.reportadoPor?" · reportó "+esc(m.reportadoPor):""}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
+  <div class="kv"><div><span>Lectura</span><b>${nf(m.lectura,m.medidor==="Horas"?1:0)}</b></div><div><span>Costo</span><b>${money(m.costo)}</b></div><div><span>Taller</span><b>${esc(m.taller||"—")}</b></div>${c?`<div><span>Estado</span><b>${fallaPill(m.estado)}</b></div>`:`<div><span>Plan</span><b>${esc((S.planes.find(p=>p.id===m.plan)||{}).actividad||"—")}</b></div>`}</div>
+  ${c?`<p><b>Falla:</b> ${esc(m.falla)}</p>`:""}<p><b>${c?"Reparación":"Trabajo"}:</b> ${esc(m.descripcion||"—")}</p>${m.repuestos?`<p><b>Repuestos:</b> ${esc(m.repuestos)}</p>`:""}
+  ${m.foto?`<div class="pics"><figure><img id="im1" alt="Soporte"></figure></div>`:""}
+  ${c&&S.canWrite?`<form id="fUpd" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Actualizar reparación</h3><div class="form">
+   <label class="f">Estado<select id="u_est">${EST_FALLA.map(x=>`<option ${x===m.estado?"selected":""}>${x}</option>`).join("")}</select></label>
+   <label class="f">Taller<input id="u_taller" value="${esc(m.taller)}"></label><label class="f">Costo (COP)<input id="u_costo" inputmode="numeric" value="${m.costo??""}"></label>
+   <label class="f full">Reparación realizada<textarea id="u_desc">${esc(m.descripcion)}</textarea></label></div><div class="row end"><button class="btn primary" type="submit">Guardar</button></div></form>`:""}
+  ${S.canEdit?`<div class="row"><button class="btn danger sm" id="md" type="button">Borrar</button><span id="mdc" hidden class="small">¿Seguro? <button class="btn danger sm" id="md2" type="button">Sí, borrar</button></span></div>`:""}</div></div>`;
+  if(m.foto)cargarFoto(m.foto,$("#im1"));$("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
+  const fu=$("#fUpd");if(fu)fu.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("mantenimientos/"+m.id).update({estado:$("#u_est").value,taller:$("#u_taller").value.trim(),costo:int($("#u_costo").value),descripcion:$("#u_desc").value.trim()});toast("Actualizado");cerrarModal()}catch(x){toast(dbErr(x))}});
+  if($("#md")){$("#md").onclick=()=>$("#mdc").hidden=false;$("#md2").onclick=async()=>{try{await S.db.doc("mantenimientos/"+m.id).delete();toast("Borrado");cerrarModal()}catch(x){toast(dbErr(x))}}}
+}
+function vPlanes(){
+  const ps=planesCentro().sort((a,b)=>a.equipo.localeCompare(b.equipo));
+  return`${S.canEdit?`<form id="fPlan" class="card section" novalidate><h3>Nuevo plan o cambio de intervalo</h3><p class="small muted" style="margin:0">Si el equipo ya tiene un plan con la misma actividad, se reemplaza.</p><div class="form">
+   <label class="f">Placa o equipo<select id="p_eq" data-keep>${eqOptions(()=>true)}</select></label>
+   <label class="f">Actividad<input id="p_act" data-keep value="Cambio de aceite"></label>
+   <label class="f">Cada<input id="p_int" data-keep inputmode="numeric" placeholder="5000"></label>
+   <label class="f">Unidad<select id="p_uni" data-keep><option>Km</option><option>Horas</option><option>Días</option></select></label>
+   <label class="f">Avisar cuando falten<input id="p_aviso" data-keep inputmode="numeric" placeholder="500"></label>
+   <label class="f">Último cambio (lectura)<input id="p_base" data-keep inputmode="decimal"><span class="h">Km u horas del último cambio hecho.</span></label>
+   <label class="f">Último cambio (fecha)<input type="date" id="p_fecha" data-keep></label></div>
+   <div id="p_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar plan</button></div></form>`:`<p class="notice">Solo el administrador crea o cambia planes.</p>`}
+  <h2 style="margin:18px 0 8px">Planes de ${esc(S.centro?centroNombre(S.centro):"todos los centros")}</h2>
+  ${ps.length?`<div class="tbl"><table><thead><tr><th>Equipo</th><th>Actividad</th><th class="n">Cada</th><th class="n">Aviso</th><th class="n">Último cambio</th><th>Fecha</th><th>Estado</th>${S.canEdit?"<th></th>":""}</tr></thead><tbody>${ps.map(p=>{const s=estadoPlan(p);return`<tr><td><b>${esc(p.equipo)}</b></td><td>${esc(p.actividad)}</td><td class="n">${nf(p.intervalo)}${uTxt(p)}</td><td class="n">${nf(avisoDe(p))}${uTxt(p)}</td><td class="n">${p.unidad==="Días"?"—":nf(p.baseLectura,uDec(p))}</td><td>${fmtFecha(p.baseFecha)}</td><td><span class="pill ${s.cls}">${esc(s.estado)}</span></td>${S.canEdit?`<td><button class="btn sm danger" data-delplan="${esc(p.id)}" type="button">Quitar</button></td>`:""}</tr>`}).join("")}</tbody></table></div>`:`<div class="notice">Sin planes todavía.</div>`}`;
+}
+function bindPlanes(){const f=$("#fPlan");
+  document.querySelectorAll("[data-delplan]").forEach(b=>b.addEventListener("click",async()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Seguro?";return}try{await S.db.doc("planes/"+b.dataset.delplan).delete();toast("Plan quitado")}catch(x){toast(dbErr(x))}}));
+  if(!f)return;const eq=$("#p_eq");eq.addEventListener("change",()=>{const e=eqById(eq.value);if(e){const u=e.medidor==="Horas"?"Horas":e.medidor==="N/A"?"Días":"Km";$("#p_uni").value=u;$("#p_aviso").placeholder=u==="Km"?"500":u==="Horas"?"25":"15";const a=lecturaActual(e.id);if(a.lectura!=null)$("#p_base").placeholder="Actual: "+a.lectura}});
+  f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#p_err");err.hidden=true;
+    const d={equipo:eq.value,actividad:$("#p_act").value.trim(),intervalo:int($("#p_int").value),unidad:$("#p_uni").value,aviso:int($("#p_aviso").value),baseLectura:num($("#p_base").value),baseFecha:$("#p_fecha").value||null};
+    if(d.aviso==null)d.aviso=d.unidad==="Km"?500:d.unidad==="Horas"?25:15;
+    const falt=[];if(!d.equipo)falt.push("equipo");if(!d.actividad)falt.push("actividad");if(!d.intervalo)falt.push("intervalo");if(d.unidad==="Días"&&!d.baseFecha)falt.push("fecha del último cambio");if(d.unidad!=="Días"&&d.baseLectura==null)falt.push("lectura del último cambio");
+    if(falt.length){err.textContent="Falta: "+falt.join(", ")+".";err.hidden=false;return}
+    const ex=S.planes.find(p=>p.equipo===d.equipo&&p.actividad.toLowerCase()===d.actividad.toLowerCase());
+    try{if(ex)await S.db.doc("planes/"+ex.id).set(d);else await S.db.collection("planes").add(d);toast("Plan guardado");["#p_int","#p_base","#p_fecha","#p_aviso"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
+}
+
+/* ---------- AJUSTES ---------- */
+function vAjustes(){
+  if(!S.canEdit)return`<div class="notice">Solo el administrador puede cambiar los ajustes.</div>`;
+  const c=cfg();const es=[...S.equipos].sort((a,b)=>a.centro.localeCompare(b.centro)||a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
+  return`<h1>Ajustes</h1><p class="muted">Lo que cambies aquí aplica para todos los conductores.</p>
+  ${!S.tanqueos.length&&!S.equipos.length?`<div class="notice warn row" style="margin-top:10px"><span>La base está vacía. Carga los equipos, conductores, planes y tanqueos de noviembre de la versión de prueba.</span><label class="btn primary">Cargar datos iniciales (archivo datos-iniciales.json)<input type="file" id="bSeed" accept=".json,application/json" hidden></label></div>`:""}
+  <div class="grid g2" style="margin-top:14px">
+   <form class="card section" id="fCentro"><h3>Centros de costos</h3><ul style="margin:0;padding-left:18px">${c.centros.map(x=>`<li>${esc(x.nombre)}</li>`).join("")}</ul>
+    <div class="row"><input id="a_centro" data-keep placeholder="Ej. Uribia" style="flex:1"><button class="btn" type="submit">Agregar centro</button></div></form>
+   <form class="card section" id="fPrecios"><h3>Precios de referencia</h3><p class="small muted" style="margin:0">Sirven para detectar galones o valores mal digitados.</p>
+    <div class="form">${Object.entries(c.precios).map(([k,v],i)=>`<label class="f">${esc(k)} ($/gal)<input data-precio="${esc(k)}" id="a_pr${i}" inputmode="numeric" value="${v}"></label>`).join("")}
+    <label class="f">Tolerancia (± $/gal)<input id="a_tol" inputmode="numeric" value="${c.tolerancia}"></label><label class="f">Preaviso mantenimiento (%)<input id="a_pre" inputmode="numeric" value="${Math.round(c.preaviso*100)}"></label></div>
+    <div class="row end"><button class="btn primary" type="submit">Guardar</button></div></form>
+  </div>
+  <form class="card section" id="fAdm" style="margin-top:14px"><h3>Administradores</h3><p class="small muted" style="margin:0">Ven todo: resúmenes, validación, mantenimiento y ajustes.</p>
+   <div class="flags">${[...ADMINS_BASE.map(m=>[m,0]),...(c.adminEmails||[]).map(m=>[m,1])].map(([m,x])=>`<span class="pill p-mut">${esc(m)}${x?` <button type="button" class="btn sm ghost" data-deladm="${esc(m)}" style="padding:0 4px" aria-label="Quitar">×</button>`:""}</span>`).join("")}</div>
+   <div class="row"><input id="a_adm" data-keep type="email" placeholder="correo@gmail.com" style="flex:1"><button class="btn" type="submit">Agregar administrador</button></div></form>
+  <form class="card section" id="fCond" style="margin-top:14px"><h3>Conductores y operadores</h3><p class="small muted" style="margin:0">Cada uno entra con su correo de Google y solo puede registrar tanqueos y ver los suyos. Para cambiar el correo de alguien, agrégalo de nuevo con el mismo nombre.</p>
+   <div class="flags">${c.conductores.map((x,i)=>`<span class="pill p-mut">${esc(x.nombre)}${x.email?" · "+esc(x.email):" · <b>sin correo</b>"} · ${esc(centroNombre(x.centro))} <button type="button" class="btn sm ghost" data-delcond="${i}" aria-label="Quitar ${esc(x.nombre)}" style="padding:0 4px">×</button></span>`).join("")||`<span class="muted">Sin conductores.</span>`}</div>
+   <div class="row"><input id="a_cond" data-keep placeholder="Nombre completo" style="flex:1 1 200px"><input id="a_cmail" data-keep type="email" placeholder="correo@gmail.com" style="flex:1 1 200px"><select id="a_cond_c" data-keep style="flex:0 1 200px">${c.centros.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}</select><button class="btn" type="submit">Agregar</button></div></form>
+  <form class="card section" id="fEqN" style="margin-top:14px"><h3>Equipos</h3><div class="form">
+   <label class="f">Placa o código<input id="e_id" data-keep placeholder="Ej. LJK238"></label><label class="f">Descripción<input id="e_nom" data-keep placeholder="Ej. Camioneta Hilux"></label>
+   <label class="f">Tipo<select id="e_tipo" data-keep>${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></label>
+   <label class="f">Medidor<select id="e_med" data-keep><option>Km</option><option>Horas</option><option>N/A</option></select></label>
+   <label class="f">Combustible<select id="e_comb" data-keep><option value="">—</option>${Object.keys(c.precios).map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
+   <label class="f">Centro<select id="e_centro" data-keep>${c.centros.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}</select></label>
+   <label class="f">Conductor habitual<select id="e_cond" data-keep><option value="">—</option>${c.conductores.map(x=>`<option>${esc(x.nombre)}</option>`).join("")}</select></label></div>
+   <div id="e_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar equipo</button></div>
+   <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th></tr></thead><tbody>
+   ${es.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td></tr>`).join("")}</tbody></table></div>
+   <p class="small muted" style="margin:0">Para corregir un equipo, escribe el mismo código y guarda de nuevo.</p></form>`;
+}
+async function saveCfg(patch){const n={...cfg(),...patch};n.conductorEmails=(n.conductores||[]).map(c=>c.email).filter(Boolean);try{await S.db.doc("config/general").set(n);toast("Ajustes guardados")}catch(x){toast(dbErr(x))}}
+function bindAjustes(){
+  const fc=$("#fCentro");if(!fc)return;
+  const bs=$("#bSeed");if(bs)bs.onchange=async()=>{const fl=bs.files[0];if(!fl)return;try{const d=JSON.parse(await fl.text());const fs=firebase.firestore();const b=fs.batch();
+    b.set(fs.doc(P+"config/general"),{...d.config,conductorEmails:[]});d.equipos.forEach(x=>b.set(fs.collection(P+"equipos").doc(x._id),x.data));d.planes.forEach(x=>b.set(fs.collection(P+"planes").doc(x._id),x.data));d.tanqueos.forEach(x=>b.set(fs.collection(P+"tanqueos").doc(x._id),{...x.data,email:null}));
+    await b.commit();toast("Datos cargados")}catch(e){toast("No se pudieron cargar: "+(e.message||e));bs.value=""}};
+  fc.addEventListener("submit",e=>{e.preventDefault();const n=$("#a_centro").value.trim();if(!n)return;const id=n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(cfg().centros.some(c=>c.id===id))return toast("Ese centro ya existe");$("#a_centro").value="";saveCfg({centros:[...cfg().centros,{id,nombre:n}]})});
+  $("#fPrecios").addEventListener("submit",e=>{e.preventDefault();const pr={};document.querySelectorAll("[data-precio]").forEach(i=>pr[i.dataset.precio]=int(i.value)||0);saveCfg({precios:pr,tolerancia:int($("#a_tol").value)||0,preaviso:Math.min(99,Math.max(1,int($("#a_pre").value)||90))/100})});
+  $("#fCond").addEventListener("submit",e=>{e.preventDefault();const n=$("#a_cond").value.trim();const m=$("#a_cmail").value.trim().toLowerCase();if(!n)return;const l=cfg().conductores.filter(c=>c.nombre!==n);l.push({nombre:n,email:m||null,centro:$("#a_cond_c").value});$("#a_cond").value="";$("#a_cmail").value="";saveCfg({conductores:l})});
+  $("#fAdm").addEventListener("submit",e=>{e.preventDefault();const m=$("#a_adm").value.trim().toLowerCase();if(!m||!m.includes("@"))return;$("#a_adm").value="";saveCfg({adminEmails:[...new Set([...(cfg().adminEmails||[]),m])]})});
+  document.querySelectorAll("[data-deladm]").forEach(b=>b.addEventListener("click",()=>saveCfg({adminEmails:(cfg().adminEmails||[]).filter(x=>x!==b.dataset.deladm)})));
+  document.querySelectorAll("[data-delcond]").forEach(b=>b.addEventListener("click",()=>{const l=[...cfg().conductores];l.splice(+b.dataset.delcond,1);saveCfg({conductores:l})}));
+  $("#e_id").addEventListener("change",()=>{const e=eqById($("#e_id").value.trim().toUpperCase());if(e){$("#e_nom").value=e.nombre||"";$("#e_tipo").value=e.tipo;$("#e_med").value=e.medidor;$("#e_comb").value=e.combustible||"";$("#e_centro").value=e.centro;$("#e_cond").value=e.conductor||""}});
+  $("#fEqN").addEventListener("submit",async e=>{e.preventDefault();const id=$("#e_id").value.trim().toUpperCase().replace(/\s+/g," ");const err=$("#e_err");err.hidden=true;
+    if(!id||!/^[A-Z0-9 ._-]+$/.test(id)){err.textContent="Escribe la placa o código (letras, números, espacios o guiones).";err.hidden=false;return}
+    try{await S.db.collection("equipos").doc(id.replace(/ /g,"_")).set({codigo:id,nombre:$("#e_nom").value.trim(),tipo:$("#e_tipo").value,medidor:$("#e_med").value,combustible:$("#e_comb").value||null,centro:$("#e_centro").value,conductor:$("#e_cond").value||null,activo:true});toast("Equipo guardado");["#e_id","#e_nom"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
+  document.querySelectorAll("[data-act]").forEach(cb=>cb.addEventListener("change",async()=>{const e=eqById(cb.dataset.act);try{await S.db.doc("equipos/"+e._doc).update({activo:cb.checked})}catch(x){toast(dbErr(x))}}));
+}
+
+function vAcceso(){
+  document.querySelectorAll("nav.main,.centro").forEach(x=>x.hidden=true);
+  const app=$("#app");
+  if(S.rol==="cargando"){app.innerHTML=`<div class="card"><h2>Cargando…</h2></div>`;return}
+  if(S.rol==="nadie"){app.innerHTML=`<div class="card section" style="max-width:460px;margin:40px auto"><h1>Combustible y mantenimiento</h1><p class="muted">Ingresa con el correo de Google que te autorizó SERSAN.</p><button class="btn primary" id="bLogin" type="button">Ingresar con Google</button><p class="small muted">Solo usuarios autorizados de SERSAN.</p></div>`;
+    $("#bLogin").onclick=async()=>{try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){toast("No se pudo iniciar sesión")}};return}
+  app.innerHTML=`<div class="card section" style="max-width:460px;margin:40px auto"><h2>Este correo no está autorizado</h2><p>${esc(S.email)} no está en la lista de conductores ni de administradores.</p><p class="muted">Pide al administrador que te agregue en Ajustes.</p><button class="btn" id="bOut" type="button">Salir</button></div>`;
+  $("#bOut").onclick=()=>firebase.auth().signOut();
+}
+/* ---------- enlaces ---------- */
+function bind(r){
+  if(r==="combustible")bindTanqueo();
+  if(r==="comb-registros"||r==="comb-resumen"||r==="inicio")bindFiltros();
+  if(r==="mantenimiento")document.querySelectorAll("[data-plan]").forEach(a=>a.addEventListener("click",()=>ls.set("planSel",a.dataset.plan)));
+  if(r==="mant-nuevo")bindMantNuevo();
+  if(r==="mant-falla")bindFalla();
+  if(r==="mantenimiento"||r==="mant-correctivos")document.querySelectorAll("tr[data-mid]").forEach(tr=>{const o=()=>abrirMant(tr.dataset.mid);tr.addEventListener("click",o);tr.addEventListener("keydown",e=>{if(e.key==="Enter")o()})});
+  if(r==="mant-planes")bindPlanes();
+  if(r==="ajustes")bindAjustes();
+}
+let renderQ=false;function scheduleRender(){if(renderQ)return;renderQ=true;requestAnimationFrame(()=>{renderQ=false;
+  // no re-dibujar mientras se escribe en un formulario con foto escogida
+  const fileSel=[...document.querySelectorAll("#app input[type=file]")].some(i=>i.files&&i.files.length);
+  const ae=document.activeElement;const typing=ae&&ae.closest&&ae.closest("#app form")&&ae.tagName!=="BUTTON";
+  if(fileSel||typing||document.querySelector("#app button[type=submit]:disabled")){setTimeout(scheduleRender,1500);return}
+  render()})}
+let pendingRender=false;
+window.addEventListener("hashchange",()=>{cerrarModal();pendingRender=false;render();window.scrollTo(0,0)});
+$("#selCentro").addEventListener("change",e=>{S.centro=e.target.value;ls.set("centro",S.centro);S.mes="";render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrarModal()});
+
+const P="flota_";
+const ADMINS_BASE=["sersanperu1@gmail.com","sersanmantenimiento@gmail.com","sersantecnico@gmail.com","sersanoperativo2@gmail.com","adm2sersaningenieria@gmail.com"];
+let unsubs=[];
+function rolDe(email){const c=cfg();if(ADMINS_BASE.includes(email)||(c.adminEmails||[]).includes(email))return"admin";const k=(c.conductores||[]).find(x=>(x.email||"").toLowerCase()===email);return k?"conductor":"sin-permiso"}
+function start(){
+  firebase.initializeApp({apiKey:"AIzaSyAxA3tEc9-37C5Apd5jfs1P5UlGyiWXWJE",authDomain:"sersan-almacen.firebaseapp.com",projectId:"sersan-almacen",storageBucket:"sersan-almacen.firebasestorage.app",messagingSenderId:"629182093822",appId:"1:629182093822:web:7649bfb42506f957db08af"});
+  const fs=firebase.firestore();fs.enablePersistence().catch(()=>{});
+  S.db={collection:n=>fs.collection(P+n),doc:p=>fs.doc(P+p)};
+  S.centro=ls.get("centro")||"";S.rol="cargando";render();
+  $("#bSalir").onclick=()=>firebase.auth().signOut();
+  firebase.auth().onAuthStateChanged(async user=>{
+    unsubs.forEach(u=>u());unsubs=[];S.tanqueos=[];S.mant=[];S.planes=[];S.equipos=[];
+    if(!user){S.rol="nadie";S.email=null;$("#userBox").hidden=true;render();return}
+    S.email=(user.email||"").toLowerCase();$("#userMail").textContent=S.email;$("#userBox").hidden=false;
+    try{const c=await S.db.doc("config/general").get();S.cfg=c.exists?{...DEF_CFG,...c.data()}:null}catch(e){S.cfg=null}
+    S.rol=rolDe(S.email);
+    if(S.rol==="sin-permiso"){render();return}
+    S.canEdit=S.rol==="admin";S.canWrite=true;
+    if(S.rol==="conductor"){const k=cfg().conductores.find(x=>(x.email||"").toLowerCase()===S.email);S.nombre=k.nombre;S.centro=k.centro||""}
+    if(!S.centro&&cfg().centros.length===1)S.centro=cfg().centros[0].id;
+    const timer=setTimeout(()=>{S.slow=true;scheduleRender()},10000);
+    const sub=(q,name,fn)=>unsubs.push(q.onSnapshot(snap=>{fn(snap.docs.map(d=>({...d.data(),id:d.id,_doc:d.id})));if(!snap.metadata.fromCache){S.loaded[name]=true;if(name==="tanqueos")clearTimeout(timer)}scheduleRender()},err=>{S.err=err;S.loaded[name]=true;console.warn(name,err);scheduleRender()}));
+    sub(S.db.collection("equipos"),"equipos",l=>{S.equipos=l.map(e=>({...e,id:e.codigo||e.id}))});
+    if(S.rol==="admin"){
+      sub(S.db.collection("tanqueos"),"tanqueos",l=>{S.tanqueos=l});
+      sub(S.db.collection("mantenimientos"),"mantenimientos",l=>{S.mant=l});
+      sub(S.db.collection("planes"),"planes",l=>{S.planes=l});
+    }else sub(S.db.collection("tanqueos").where("email","==",S.email),"tanqueos",l=>{S.tanqueos=l});
+    unsubs.push(S.db.doc("config/general").onSnapshot(s=>{S.cfg=s.exists?{...DEF_CFG,...s.data()}:null;const nr=rolDe(S.email);if(nr!==S.rol){S.rol=nr;S.canEdit=nr==="admin"}if(S.centro&&!cfg().centros.some(c=>c.id===S.centro))S.centro="";scheduleRender()},()=>{}));
+    render();
+  });
+}
+// re-dibuja pendientes cuando se termina de enviar un formulario
+document.addEventListener("submit",()=>setTimeout(()=>{if(pendingRender){pendingRender=false;scheduleRender()}},1500),true);
+start();
+})();
+</script>
+</body></html>

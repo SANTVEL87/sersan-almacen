@@ -234,7 +234,7 @@ async function cargarFoto(f,imgEl){
 function route(){const h=(location.hash||"#inicio").slice(1);return h||"inicio"}
 function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
 function subnav(items,cur){return`<nav class="sub">${items.map(([h,l])=>`<a href="#${h}" aria-current="${h===cur}">${esc(l)}</a>`).join("")}</nav>`}
-const COMB_TABS=[["combustible","Registrar tanqueo"],["comb-registros","Registros"],["comb-resumen","Resumen por placa"]];
+const COMB_TABS=[["combustible","Registrar tanqueo"],["comb-registros","Registros"],["comb-resumen","Por placa / equipo"]];
 const MANT_TABS=[["mantenimiento","Preventivos"],["mant-correctivos","Correctivos"],["mant-planes","Planes"]];
 
 function render(){
@@ -255,7 +255,7 @@ function render(){
   if(av.length&&!r.startsWith("mant-planes"))html+=`<div class="notice ${av.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:14px"><b>Cambio de aceite cerca o vencido:</b><ul style="margin:6px 0 0;padding-left:18px">${av.map(x=>`<li>${esc(avisoTexto(x))}</li>`).join("")}</ul></div>`;
   if(S.rol==="conductor"){html=`<h1>Hola, ${esc(S.nombre.split(" ")[0])}</h1>`+subnav([["combustible","Registrar tanqueo"],["comb-registros","Mis tanqueos"]],r)+(r==="comb-registros"?vRegistros():vTanqueo())}
   else if(r==="inicio")html+=vInicio();
-  else if(r.startsWith("comb")){html+=`<h1>Combustible</h1>`+subnav(COMB_TABS,r)+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vResumen():vTanqueo())}
+  else if(r.startsWith("comb")){html+=`<h1>Combustible</h1>`+subnav(COMB_TABS,r)+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
   else if(r.startsWith("mant")){html+=`<h1>Mantenimiento</h1>`+subnav(MANT_TABS,r==="mant-nuevo"?"mantenimiento":r==="mant-falla"?"mant-correctivos":r)+(r==="mant-nuevo"?vMantNuevo():r==="mant-correctivos"?vCorrectivos():r==="mant-falla"?vFalla():r==="mant-planes"?vPlanes():vPreventivos())}
   else if(r==="ajustes")html+=vAjustes();
   else html+=vInicio();
@@ -413,6 +413,8 @@ function csvTanqueos(ts){
   return"﻿"+[cols,...rows].map(r=>r.map(q).join(";")).join("\r\n");
 }
 function bindFiltros(){const fm=$("#fMes");if(fm)fm.addEventListener("change",()=>{S.mes=fm.value;render()});
+  const ff=$("#fFicha");if(ff)ff.addEventListener("change",()=>{ls.set("fichaEq",ff.value);render()});
+  document.querySelectorAll("#app tr[data-mid]").forEach(tr=>{const o=()=>abrirMant(tr.dataset.mid);tr.onclick=o});
   const fe=$("#fEq");if(fe)fe.addEventListener("change",()=>{ls.set("fEq",fe.value);render()});
   const fs=$("#fEst");if(fs)fs.addEventListener("change",()=>{ls.set("fEst",fs.value);render()});
   const b=$("#bCsv");if(b)b.addEventListener("click",async()=>{const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m)).sort((a,b)=>key(a)<key(b)?-1:1);
@@ -451,7 +453,7 @@ function abrirTanqueo(id){
 }
 
 /* ---------- COMBUSTIBLE: resumen ---------- */
-function vResumen(){
+function vResumen(selHtml){
   const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m));
   const grupos={};ts.forEach(t=>{(grupos[t.equipo]=grupos[t.equipo]||[]).push(t)});
   const filas=Object.entries(grupos).map(([id,l])=>{const e=eqById(id)||{tipo:l[0].tipo,medidor:l[0].medidor};const lect=l.filter(t=>t.lectura!=null).map(t=>t.lectura);
@@ -467,12 +469,74 @@ function vResumen(){
     return`<h2 style="margin:18px 0 8px">Equipos menores · sin medidor</h2><div class="tbl"><table><thead><tr><th>Equipo</th><th>Responsable</th><th class="n">Tanqueos</th><th>Combustible</th><th class="n">Galones</th><th class="n">Valor</th><th>Alertas</th></tr></thead><tbody>${fs.map(f=>`<tr><td><b>${esc(f.id)}</b></td><td>${esc(f.cond)}</td><td class="n">${f.n}</td><td>${esc(f.comb)}</td><td class="n">${nf(f.g,3)}</td><td class="n">${money(f.v)}</td><td>${f.alert?`<span class="pill p-warn">${f.alert}</span>`:`<span class="pill p-ok">OK</span>`}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${T.n}</td><td></td><td class="n">${nf(T.g,3)}</td><td class="n">${money(T.v)}</td><td></td></tr></tfoot></table></div>`};
   const G=filas.reduce((a,f)=>(a.g+=f.g,a.v+=f.v,a.n+=f.n,a),{g:0,v:0,n:0});
   const completos=ts.filter(t=>t.galones>0&&t.fotoLectura&&t.fotoFactura).length;
-  return filtrosHtml(`<span class="spacer"></span><button class="btn" id="bCsv" type="button" >Descargar registros (CSV)</button>`)+
+  return filtrosHtml((selHtml||"")+`<span class="spacer"></span><button class="btn" id="bCsv" type="button" >Descargar registros (CSV)</button>`)+
   `<div class="grid g4"><div class="stat"><div class="k">Tanqueos</div><div class="v">${G.n}</div></div><div class="stat"><div class="k">Galones</div><div class="v">${nf(G.g,1)}</div></div><div class="stat"><div class="k">Valor total</div><div class="v">${money(G.v)}</div></div><div class="stat"><div class="k">Con fotos completas</div><div class="v">${completos} / ${G.n}</div></div></div>`+
   (filas.length?sec("Vehículo","km")+sec("Maquinaria","h")+secMenor(filas):`<div class="notice" style="margin-top:14px">No hay tanqueos en ${esc(mesLabel(m==="*"?"":m))}.</div>`)+
   `<p class="muted small" style="margin-top:10px">Rendimiento = ${"recorrido desde el tanqueo anterior ÷ galones del tanqueo actual"}, igual que en el Excel. Los acumulados son última lectura − primera lectura del periodo.</p>`;
 }
 
+/* ---------- COMBUSTIBLE: ficha por equipo ---------- */
+function chartRend(list,h){
+  const mv=t=>h?t._d.cons:t._d.rend;const pts=list.filter(t=>t._d&&mv(t)).slice(-20);if(pts.length<2)return`<p class="muted small">Se necesitan al menos dos tanqueos con lectura para dibujar el rendimiento.</p>`;
+  const W=640,H=200,L=44,Rr=12,T=14,B=30;const vs=pts.map(mv);const avg=vs.reduce((a,b)=>a+b,0)/vs.length;
+  let mx=Math.max(...vs,avg)*1.15,mn=0;const x=i=>L+(W-L-Rr)*(pts.length===1?0.5:i/(pts.length-1));const y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+  const ticks=[0,mx/3,2*mx/3,mx].map(v=>+v.toFixed(1));
+  const path=pts.map((t,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(mv(t)).toFixed(1)).join("");
+  const area=path+`L${x(pts.length-1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+  return`<div class="tbl" style="padding:8px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Rendimiento por tanqueo" style="display:block;min-width:420px;max-width:760px">
+  ${ticks.map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${nf(v,1)}</text>`).join("")}
+  <path d="${area}" fill="var(--accent-soft)" stroke="none"/>
+  <line x1="${L}" x2="${W-Rr}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${W-Rr}" y="${y(avg)-5}" text-anchor="end" font-size="11" fill="var(--muted)">promedio ${nf(avg,1)}</text>
+  <path d="${path}" fill="none" stroke="var(--warn)" stroke-width="2.5"/>
+  ${pts.map((t,i)=>{const low=h?mv(t)>avg*1.2:mv(t)<avg*0.8;return`<circle cx="${x(i)}" cy="${y(mv(t))}" r="${i===pts.length-1?5:3.5}" fill="${low?"var(--bad)":"var(--warn)"}" stroke="var(--surface)" stroke-width="1.5"><title>${fmtFecha(t.fecha)}: ${nf(mv(t),2)} ${h?"gal/hora":"km/gal"}</title></circle>`}).join("")}
+  ${pts.map((t,i)=>i%Math.ceil(pts.length/8)===0||i===pts.length-1?`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(t.fecha.slice(8,10)+"/"+t.fecha.slice(5,7))}</text>`:"").join("")}
+  </svg><p class="small muted" style="margin:4px 8px">${h?"Galones por hora":"Km por galón"} en cada tanqueo (últimos ${pts.length}). Los puntos rojos están más de 20 % ${h?"por encima":"por debajo"} del promedio.</p></div>`;
+}
+function vFicha(){
+  const eqs=eqCentro().filter(e=>tanqCentro().some(t=>t.equipo===e.id)||e.activo!==false).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
+  let sel=ls.get("fichaEq")||"";if(sel&&!eqs.some(e=>e.id===sel))sel="";
+  const g={};eqs.forEach(e=>(g[e.tipo]=g[e.tipo]||[]).push(e));
+  const selHtml=`<label class="f" style="flex:1 1 240px;max-width:340px">Vehículo o equipo<select id="fFicha"><option value="">Resumen de todos</option>${Object.entries(g).map(([t,l])=>`<optgroup label="${esc(t)}">${l.map(e=>`<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.id)}${e.nombre?" · "+esc(e.nombre):""}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+  if(!sel)return vResumen(selHtml);
+  const e=eqById(sel);const h=e.medidor==="Horas",na=e.medidor==="N/A";const u=h?"h":"km";const dec=h?1:0;
+  const m=mesDefecto();const all=S.tanqueos.filter(t=>t.equipo===sel).sort((a,b)=>key(a)<key(b)?-1:1);
+  const ts=all.filter(t=>m==="*"||(t.fecha||"").startsWith(m));const tq=ts.filter(t=>t.galones>0);
+  const gal=tq.reduce((a,t)=>a+t.galones,0),val=tq.reduce((a,t)=>a+(t.valor||0),0);
+  const lect=ts.filter(t=>t.lectura!=null);const pri=lect[0],ult=lect[lect.length-1];
+  const rec=pri&&ult?ult.lectura-pri.lectura:null;
+  const dias=pri&&ult?Math.round((new Date(ult.fecha)-new Date(pri.fecha))/864e5):0;
+  const cr=tq.filter(t=>t._d.rec>0);const recR=cr.reduce((a,t)=>a+t._d.rec,0),galR=cr.reduce((a,t)=>a+t.galones,0),valR=cr.reduce((a,t)=>a+(t.valor||0),0);
+  const mv=t=>h?t._d.cons:t._d.rend;
+  const rend=h?(recR?galR/recR:null):(galR?recR/galR:null);const costoU=recR?valR/recR:null;
+  const allR=all.filter(t=>t._d&&mv(t));const avgAll=allR.length?allR.reduce((a,t)=>a+mv(t),0)/allR.length:null;
+  const lastR=allR[allR.length-1];const caida=lastR&&avgAll&&allR.length>=3&&(h?mv(lastR)>avgAll*1.2:mv(lastR)<avgAll*0.8);
+  const act=lecturaActual(sel);const conds=[...new Set(all.map(t=>t.conductor).filter(Boolean))];
+  const planes=S.planes.filter(p=>p.equipo===sel).map(p=>({p,s:estadoPlan(p)}));
+  const mant=S.mant.filter(x=>x.equipo===sel).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));const abiertas=mant.filter(x=>x.tipo==="Correctivo"&&x.estado!=="Resuelta");
+  const diasT=tq.length>1?Math.round((new Date(tq[tq.length-1].fecha)-new Date(tq[0].fecha))/864e5):0;const semanas=diasT>0?diasT/7:null;
+  const stat=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="small muted">${sub}</div>`:""}</div>`;
+  return filtrosHtml(selHtml)+`
+  <div class="card section">
+   <div class="hd"><div><h2>${esc(e.id)}${e.nombre?` <span class="muted" style="font-weight:600">· ${esc(e.nombre)}</span>`:""}</h2>
+    <p class="muted" style="margin:2px 0 0">${esc(e.tipo)} · ${esc(e.combustible||"—")} · ${na?"sin medidor":"por "+(h?"horómetro":"kilometraje")} · ${esc(centroNombre(e.centro))}</p></div>
+    <div class="flags">${planes.map(({p,s})=>`<span class="pill ${s.cls}">Aceite: ${s.rest!=null?(s.rest>=0?"faltan "+nf(s.rest,uDec(p))+uTxt(p):"vencido "+nf(-s.rest,uDec(p))+uTxt(p)):s.estado}</span>`).join("")}${abiertas.length?`<span class="pill p-bad">${abiertas.length} falla${abiertas.length>1?"s":""} abierta${abiertas.length>1?"s":""}</span>`:""}</div></div>
+   <div class="kv"><div><span>Conductor habitual</span><b>${esc(e.conductor||"—")}</b></div><div><span>Han tanqueado</span><b style="white-space:normal">${esc(conds.join(", ")||"—")}</b></div>${na?"":`<div><span>Lectura actual</span><b>${act.lectura!=null?nf(act.lectura,dec)+" "+u:"—"}</b></div><div><span>Fecha última lectura</span><b>${fmtFecha(act.fecha)}</b></div>`}</div>
+  </div>
+  ${caida?`<p class="notice bad" style="margin-top:12px"><b>${h?"Consumo alto":"Rendimiento bajo"} en el último tanqueo:</b> ${nf(mv(lastR),2)} ${h?"gal/hora":"km/gal"} frente a un promedio de ${nf(avgAll,2)} (${fmtFecha(lastR.fecha)}). Puede ser un error de digitación, una fuga, una falla mecánica o combustible que no llegó al tanque. Revise las fotos de ese registro.</p>`:""}
+  <h3 style="margin:16px 0 8px">${esc(m==="*"?"Todo el historial":mesLabel(m))}</h3>
+  <div class="grid g4">
+   ${stat("Tanqueos",tq.length)}${stat("Galones",nf(gal,1))}${stat("Gasto en combustible",money(val))}${stat("Precio promedio",gal?money(val/gal)+"/gal":"—")}
+   ${na?stat("Galones por semana",semanas?nf(gal/semanas,1):"—","entre el primer y el último tanqueo"):`
+   ${stat(h?"Horas trabajadas":"Km recorridos",rec!=null?nf(rec,dec):"—",pri?`de ${nf(pri.lectura,dec)} a ${nf(ult.lectura,dec)}`:"")}
+   ${stat(h?"Horas por día":"Km por día",dias>0&&rec!=null?nf(rec/dias,1):"—",dias>0?`en ${dias} días`:"")}
+   ${stat(h?"Consumo (gal/hora)":"Rendimiento (km/gal)",rend?nf(rend,2):"—",avgAll?"histórico "+nf(avgAll,2):"")}
+   ${stat(h?"Costo por hora":"Costo por km",costoU?money(costoU):"—",h?"combustible ÷ horas":"combustible ÷ km")}`}
+  </div>
+  ${na?"":`<h3 style="margin:18px 0 8px">${h?"Consumo":"Rendimiento"} por tanqueo</h3>${chartRend(all,h)}`}
+  <h3 style="margin:18px 0 8px">Registros de combustible</h3>${tablaTanqueos([...ts].reverse(),false)}
+  <h3 style="margin:18px 0 8px">Mantenimientos</h3>
+  ${mant.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th class="n">Lectura</th><th class="n">Costo</th><th>Estado</th></tr></thead><tbody>${mant.slice(0,15).map(x=>`<tr class="click" data-mid="${esc(x.id)}" tabindex="0"><td>${fmtFecha(x.fecha)}</td><td><span class="pill ${x.tipo==="Preventivo"?"p-info":"p-warn"}">${esc(x.tipo)}</span></td><td style="white-space:normal;min-width:200px">${esc(x.falla||x.descripcion)}</td><td class="n">${x.lectura!=null?nf(x.lectura,dec):"—"}</td><td class="n">${money(x.costo)}</td><td>${x.tipo==="Correctivo"?fallaPill(x.estado):esc(x.estado||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="notice">Sin mantenimientos registrados para este equipo.</div>`}`;
+}
 /* ---------- MANTENIMIENTO ---------- */
 function planesCentro(){return S.planes.filter(p=>{const e=eqById(p.equipo);return e&&(!S.centro||e.centro===S.centro)})}
 const uTxt=p=>p.unidad==="Días"?" días":p.unidad==="Horas"?" h":" km";const uDec=p=>p.unidad==="Horas"?1:0;

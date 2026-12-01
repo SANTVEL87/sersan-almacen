@@ -127,7 +127,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
     <a href="#mantenimiento" data-nav="mant">Mantenimiento</a>
     <a href="#ajustes" data-nav="ajustes" id="navAjustes" hidden>Ajustes</a>
   </nav>
-  <div class="centro" id="userBox" hidden><span id="userMail"></span><button class="btn sm ghost" id="bSalir" type="button" style="color:var(--ink-fg);border-color:rgba(255,255,255,.3)">Salir</button></div>
+  <div class="centro" id="userBox" hidden><span id="userMail"></span><button class="btn sm ghost" id="bSalir" type="button" style="color:var(--ink-fg);border-color:rgba(255,255,255,.3)">Cambiar cuenta</button></div>
 </div></header>
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
@@ -650,7 +650,7 @@ function vAjustes(){
 async function saveCfg(patch){const n={...cfg(),...patch};n.conductorEmails=(n.conductores||[]).map(c=>c.email).filter(Boolean);try{await S.db.doc("config/general").set(n);toast("Ajustes guardados")}catch(x){toast(dbErr(x))}}
 function bindAjustes(){
   const fc=$("#fCentro");if(!fc)return;
-  const bs=$("#bSeed");if(bs)bs.onchange=async()=>{const fl=bs.files[0];if(!fl)return;try{const d=JSON.parse(await fl.text());const fs=firebase.firestore();const b=fs.batch();
+  const bs=$("#bSeed");if(bs)bs.onchange=async()=>{const fl=bs.files[0];if(!fl)return;try{const d=JSON.parse(await fl.text());const fs=FAPP.firestore();const b=fs.batch();
     b.set(fs.doc(P+"config/general"),{...d.config,conductorEmails:[]});d.equipos.forEach(x=>b.set(fs.collection(P+"equipos").doc(x._id),x.data));d.planes.forEach(x=>b.set(fs.collection(P+"planes").doc(x._id),x.data));d.tanqueos.forEach(x=>b.set(fs.collection(P+"tanqueos").doc(x._id),{...x.data,email:null}));
     await b.commit();toast("Datos cargados")}catch(e){toast("No se pudieron cargar: "+(e.message||e));bs.value=""}};
   fc.addEventListener("submit",e=>{e.preventDefault();const n=$("#a_centro").value.trim();if(!n)return;const id=n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(cfg().centros.some(c=>c.id===id))return toast("Ese centro ya existe");$("#a_centro").value="";saveCfg({centros:[...cfg().centros,{id,nombre:n}]})});
@@ -670,10 +670,10 @@ function vAcceso(){
   document.querySelectorAll("nav.main,.centro").forEach(x=>x.hidden=true);
   const app=$("#app");
   if(S.rol==="cargando"){app.innerHTML=`<div class="card"><h2>Cargando…</h2></div>`;return}
-  if(S.rol==="nadie"){app.innerHTML=`<div class="card section" style="max-width:460px;margin:40px auto"><h1>Combustible y mantenimiento</h1><p class="muted">Ingresa con el correo de Google que te autorizó SERSAN.</p><button class="btn primary" id="bLogin" type="button">Ingresar con Google</button><p class="small muted">Solo usuarios autorizados de SERSAN.</p></div>`;
-    $("#bLogin").onclick=async()=>{try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){toast("No se pudo iniciar sesión")}};return}
+  if(S.rol==="nadie"){app.innerHTML=`<div class="card section" style="max-width:460px;margin:40px auto"><h1>Combustible y mantenimiento</h1><p class="muted">Ingresa con el correo de Google que te autorizó SERSAN. Si tienes varias cuentas, Google te pedirá escoger cuál usar.</p><button class="btn primary" id="bLogin" type="button">Ingresar con Google</button><p class="small muted">Solo usuarios autorizados de SERSAN.</p></div>`;
+    $("#bLogin").onclick=async()=>{try{await FAPP.auth().signInWithPopup((()=>{const g=new firebase.auth.GoogleAuthProvider();g.setCustomParameters({prompt:"select_account"});return g})())}catch(e){toast("No se pudo iniciar sesión")}};return}
   app.innerHTML=`<div class="card section" style="max-width:460px;margin:40px auto"><h2>Este correo no está autorizado</h2><p>${esc(S.email)} no está en la lista de conductores ni de administradores.</p><p class="muted">Pide al administrador que te agregue en Ajustes.</p><button class="btn" id="bOut" type="button">Salir</button></div>`;
-  $("#bOut").onclick=()=>firebase.auth().signOut();
+  $("#bOut").onclick=()=>FAPP.auth().signOut();
 }
 /* ---------- enlaces ---------- */
 function bind(r){
@@ -702,12 +702,12 @@ const ADMINS_BASE=["sersanperu1@gmail.com","sersanmantenimiento@gmail.com","sers
 let unsubs=[];
 function rolDe(email){const c=cfg();if(ADMINS_BASE.includes(email)||(c.adminEmails||[]).includes(email))return"admin";const k=(c.conductores||[]).find(x=>(x.email||"").toLowerCase()===email);return k?"conductor":"sin-permiso"}
 function start(){
-  firebase.initializeApp({apiKey:"AIzaSyAxA3tEc9-37C5Apd5jfs1P5UlGyiWXWJE",authDomain:"sersan-almacen.firebaseapp.com",projectId:"sersan-almacen",storageBucket:"sersan-almacen.firebasestorage.app",messagingSenderId:"629182093822",appId:"1:629182093822:web:7649bfb42506f957db08af"});
-  const fs=firebase.firestore();fs.enablePersistence().catch(()=>{});
+  window.FAPP=firebase.initializeApp({apiKey:"AIzaSyAxA3tEc9-37C5Apd5jfs1P5UlGyiWXWJE",authDomain:"sersan-almacen.firebaseapp.com",projectId:"sersan-almacen",storageBucket:"sersan-almacen.firebasestorage.app",messagingSenderId:"629182093822",appId:"1:629182093822:web:7649bfb42506f957db08af"},"combustible");
+  const fs=FAPP.firestore();fs.enablePersistence().catch(()=>{});
   S.db={collection:n=>fs.collection(P+n),doc:p=>fs.doc(P+p)};
   S.centro=ls.get("centro")||"";S.rol="cargando";render();
-  $("#bSalir").onclick=()=>firebase.auth().signOut();
-  firebase.auth().onAuthStateChanged(async user=>{
+  $("#bSalir").onclick=()=>FAPP.auth().signOut();
+  FAPP.auth().onAuthStateChanged(async user=>{
     unsubs.forEach(u=>u());unsubs=[];S.tanqueos=[];S.mant=[];S.planes=[];S.equipos=[];
     if(!user){S.rol="nadie";S.email=null;$("#userBox").hidden=true;render();return}
     S.email=(user.email||"").toLowerCase();$("#userMail").textContent=S.email;$("#userBox").hidden=false;

@@ -104,7 +104,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .pics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .pics figure{margin:0;display:flex;flex-direction:column;gap:4px}
 .pics img{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);min-height:80px;object-fit:contain;max-height:420px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--ink-fg);padding:10px 16px;border-radius:8px;z-index:30;font-weight:600;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--ink-fg);padding:10px 16px;border-radius:8px;z-index:30;font-weight:600;max-width:calc(100% - 32px)}
 .section{display:flex;flex-direction:column;gap:14px}
 .hd{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
 .chk{display:flex;gap:8px;align-items:flex-start;font-weight:500}
@@ -115,7 +115,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .bnav a[aria-current="true"]{color:var(--fg);box-shadow:inset 0 3px 0 var(--accent)}
 .bnav a[aria-current="true"] .i{filter:none;opacity:1}
 .bnav .badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--bad);color:#fff;border-radius:99px;font-size:10px;font-weight:700;padding:0 5px;line-height:16px}
-@media (min-width:900px){.bnav{display:none}}
+.bnav{justify-content:center} .bnav a{max-width:130px} nav.main{display:none!important} main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
 @media (max-width:899px){nav.main{display:none} .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))} body.cond .sub{display:none} #userBox{font-size:12px} .menu-big a{padding:16px} .menu-big .t{font-size:22px} main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important} .sub{flex-wrap:nowrap;overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:560px){h1{font-size:25px} nav.main{margin-left:0;width:100%} .centro{width:100%} .centro select{flex:1}}
@@ -270,9 +270,9 @@ function render(){
   const av=S.rol==="admin"?avisosPlanes():S.rol==="conductor"?avisosPlanes().filter(x=>misEquipos().includes(x.p.equipo)):[];const navM=document.querySelector('[data-nav="mant"]');navM.textContent="Mantenimiento"+(av.length?" ("+av.length+")":"");
   if(av.length&&!r.startsWith("mant-planes"))html+=`<div class="notice ${av.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:14px"><b>Cambio de aceite cerca o vencido:</b><ul style="margin:6px 0 0;padding-left:18px">${av.map(x=>`<li>${esc(avisoTexto(x))}</li>`).join("")}</ul></div>`;
   bottomNav(r,av.length);document.body.classList.toggle("cond",S.rol==="conductor");
-  if(S.rol==="conductor"){html+=`<h1>Hola, ${esc(S.nombre.split(" ")[0])}</h1>`+subnav([["combustible","Registrar tanqueo"],["comb-registros","Mis tanqueos"],["comb-aceite","Cambio de aceite"]],r)+(r==="comb-registros"?vRegistros():r==="comb-aceite"?vAceiteConductor():vTanqueo())}
+  if(S.rol==="conductor"){html+=`<h1>${r==="comb-registros"?"Mis tanqueos":r==="comb-aceite"?"Cambio de aceite":"Hola, "+esc(S.nombre.split(" ")[0])}</h1><p class="muted" style="margin:4px 0 14px">${r==="comb-registros"?"Los tanqueos que has registrado.":r==="comb-aceite"?"Cuánto le falta a tu equipo para el cambio de aceite.":"Registra tu tanqueo con la foto del km u horómetro y la de la factura."}</p>`+(r==="comb-registros"?vRegistros():r==="comb-aceite"?vAceiteConductor():vTanqueo())}
   else if(r==="inicio")html+=vInicio();
-  else if(r.startsWith("comb")){html+=`<h1>Combustible</h1>`+subnav(COMB_TABS,r)+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
+  else if(r.startsWith("comb")){html+=`<h1>${r==="comb-registros"?"Registros de combustible":r==="comb-resumen"?"Por placa / equipo":"Registrar tanqueo"}</h1><div style="height:14px"></div>`+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
   else if(r.startsWith("mant")){html+=`<h1>Mantenimiento</h1>`+subnav(MANT_TABS,r==="mant-nuevo"?"mantenimiento":r==="mant-falla"?"mant-correctivos":r)+(r==="mant-nuevo"?vMantNuevo():r==="mant-correctivos"?vCorrectivos():r==="mant-falla"?vFalla():r==="mant-planes"?vPlanes():vPreventivos())}
   else if(r==="ajustes")html+=vAjustes();
   else html+=vInicio();
@@ -289,13 +289,7 @@ function vInicio(){
   const venc=planes.filter(x=>x.s.estado==="VENCIDO").length,prox=planes.filter(x=>x.s.estado==="PRÓXIMO").length;
   const rev=ts.filter(t=>t.validacion==="Revisar"||(t.validacion==="Pendiente"&&t._d&&t._d.flags.length)).length;
   const ult=[...ts].sort((a,b)=>key(b)<key(a)?-1:1).slice(0,5);
-  return`<div class="hd"><div><h1>${esc(S.centro?centroNombre(S.centro):"Todos los centros")}</h1><p class="muted" style="margin:4px 0 0">Control de combustible y mantenimiento de la flota SERSAN.</p></div></div>
-  <div class="menu-big">
-    <a href="#combustible"><span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg></span>
-      <span class="t">Combustible</span><span class="d">Vehículos, maquinaria y equipos menores (canguros y planta, malacate). Cada conductor registra su tanqueo con foto del km u horómetro y foto de la factura.</span><span class="cta">Registrar tanqueo →</span></a>
-    <a href="#mantenimiento"><span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
-      <span class="t">Mantenimiento</span><span class="d">Preventivos (cambios de aceite con aviso a 500 km) y correctivos (fallas) de vehículos, maquinaria y equipos menores.</span><span class="cta">Ver alertas →</span></a>
-  </div>
+  return`<div class="hd"><div><h1>${esc(S.centro?centroNombre(S.centro):"Todos los centros")}</h1><p class="muted" style="margin:4px 0 14px">Resumen del mes. Usa la barra de abajo para registrar, consultar o revisar mantenimientos.</p></div></div>
   <div class="grid g4">
     <div class="stat"><div class="k">Tanqueos ${esc(mesLabel(mes))}</div><div class="v">${tm.length}</div></div>
     <div class="stat"><div class="k">Galones ${esc(mesLabel(mes))}</div><div class="v">${nf(tm.reduce((a,t)=>a+(t.galones||0),0),1)}</div></div>

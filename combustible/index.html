@@ -107,8 +107,8 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .bnav a[aria-current="true"]{color:var(--fg);box-shadow:inset 0 3px 0 var(--accent)}
 .bnav a[aria-current="true"] .i{filter:none;opacity:1}
 .bnav .badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--bad);color:#fff;border-radius:99px;font-size:10px;font-weight:700;padding:0 5px;line-height:16px}
-.bnav{justify-content:center} .bnav a{max-width:130px} nav.main{display:none!important} main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
-@media (max-width:899px){nav.main{display:none} .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))} body.cond .sub{display:none} #userBox{font-size:12px} .menu-big a{padding:16px} .menu-big .t{font-size:22px} main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important} .sub{flex-wrap:nowrap;overflow-x:auto}}
+.bnav{justify-content:center} .bnav a{max-width:130px} nav.main{display:none!important} main{padding-bottom:20px!important}
+@media (max-width:899px){nav.main{display:none} .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))} body.cond .sub{display:none} #userBox{font-size:12px} .menu-big a{padding:16px} .menu-big .t{font-size:22px} main{padding-bottom:20px!important} .sub{flex-wrap:nowrap;overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:560px){h1{font-size:25px} nav.main{margin-left:0;width:100%} .centro{width:100%} .centro select{flex:1}}
 </style>
@@ -132,6 +132,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-02 · B</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -178,6 +179,7 @@ function derivar(){
     }
     const ref=cfg().precios[t.combustible];
     if(d.ppg&&ref&&Math.abs(d.ppg-ref)>(cfg().tolerancia||5))d.flags.push(["warn","Precio "+money(d.ppg)+"/gal (ref. "+money(ref)+")"]);
+    if(t.registradoEn&&t.registradoEn.toDate&&!t.horaManual){const srv=t.registradoEn.toDate();const loc=new Date(t.fecha+"T"+(t.hora||"00:00"));const dif=Math.round(Math.abs(srv-loc)/60000);if(dif>30)d.flags.push(["warn","Hora del celular difiere "+(dif>=120?Math.round(dif/60)+" h":dif+" min")+" del servidor"])}
     if(t.historico){}
     else if(t.galones>0){if(!t.fotoLectura&&t.medidor!=="N/A")d.flags.push(["warn","Sin foto "+(t.medidor==="Horas"?"horómetro":"km")]);if(!t.fotoFactura)d.flags.push(["warn","Sin foto factura"])}
     else if(!t.fotoLectura)d.flags.push(["warn","Sin foto horómetro"]);
@@ -302,8 +304,7 @@ function vTanqueo(){
   if(!S.centro&&cfg().centros.length>1)return`<div class="notice">Elige primero el centro de costos arriba.</div>`;
   return`<form id="fTanq" class="card section" novalidate>
   <div class="form">
-    <label class="f">Fecha<input type="date" id="t_fecha" data-keep value="${today()}" required></label>
-    <label class="f">Hora<input type="time" id="t_hora" data-keep value="${nowHM()}" required></label>
+    <div class="full calc" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))"><div><span>Fecha</span><b id="t_now_f">${fmtFecha(today())}</b></div><div><span>Hora</span><b id="t_now_h">${nowHM()}</b></div><div style="grid-column:span 2"><span>Se registran solas al guardar y no se pueden cambiar.</span></div></div>
     ${S.rol==="conductor"?`<label class="f">Conductor / operador<select id="t_cond" disabled><option>${esc(S.nombre)}</option></select></label>`:`<label class="f">Conductor / operador<select id="t_cond" data-keep required>${condOptions()}</select></label>`}
     <label class="f">Placa o equipo<select id="t_eq" data-keep required>${eqOptions(()=>true)}</select></label>
     <label class="f">Combustible<select id="t_comb" data-keep>${Object.keys(cfg().precios).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
@@ -355,11 +356,13 @@ function bindTanqueo(){
   };
   eq.addEventListener("change",()=>{const e=eqById(eq.value);if(e){if(e.combustible)$("#t_comb").value=e.combustible;if(e.conductor&&!$("#t_cond").value&&!$("#t_cond").disabled){const o=[...$("#t_cond").options].find(o=>o.value===e.conductor);if(o)$("#t_cond").value=e.conductor}}upd()});
   solo.addEventListener("change",upd);
+  clearInterval(window.__clk);window.__clk=setInterval(()=>{const a=$("#t_now_f"),b=$("#t_now_h");if(!a){clearInterval(window.__clk);return}a.textContent=fmtFecha(today());b.textContent=nowHM()},15000);
   ["#t_lect","#t_gal","#t_val","#t_comb"].forEach(s=>$(s).addEventListener("input",calc));
   upd();
   f.addEventListener("submit",async ev=>{ev.preventDefault();
     const err=$("#t_err");err.hidden=true;const e=eqById(eq.value);const sl=solo.checked;
-    const d={fecha:$("#t_fecha").value,hora:$("#t_hora").value,conductor:$("#t_cond").value,equipo:eq.value,lectura:num($("#t_lect").value),galones:sl?null:num($("#t_gal").value),valor:sl?null:int($("#t_val").value),combustible:sl?null:$("#t_comb").value,observaciones:$("#t_obs").value.trim()};
+    const atras=false;
+    const d={fecha:today(),hora:nowHM(),conductor:$("#t_cond").value,equipo:eq.value,lectura:num($("#t_lect").value),galones:sl?null:num($("#t_gal").value),valor:sl?null:int($("#t_val").value),combustible:sl?null:$("#t_comb").value,observaciones:$("#t_obs").value.trim()};
     const f1=$("#t_f1").files[0],f2=sl?null:$("#t_f2").files[0],sin=$("#t_sinfoto").checked;
     const faltan=[];if(!d.fecha)faltan.push("fecha");if(!d.hora)faltan.push("hora");if(!d.conductor)faltan.push("conductor");if(!e)faltan.push("placa o equipo");const na=e&&e.medidor==="N/A";if(na)d.lectura=null;if(!na&&d.lectura==null)faltan.push(e&&e.medidor==="Horas"?"horómetro":"kilometraje");
     if(!sl){if(!(d.galones>0))faltan.push("galones");if(!(d.valor>0))faltan.push("valor")}
@@ -371,7 +374,7 @@ function bindTanqueo(){
       const ref=d.equipo+"-"+d.fecha;
       const fl=f1&&!na?await subirFoto(f1,ref):null;const ff=f2?await subirFoto(f2,ref):null;
       btn.textContent="Guardando…";
-      await S.db.collection("tanqueos").add({...d,medidor:e.medidor,tipo:e.tipo,centro:e.centro,fotoLectura:fl,fotoFactura:ff,validacion:sin?"Revisar":"Pendiente",email:S.email,creado:new Date().toISOString(),creadoPor:S.email});
+      await S.db.collection("tanqueos").add({...d,medidor:e.medidor,tipo:e.tipo,centro:e.centro,fotoLectura:fl,fotoFactura:ff,validacion:sin?"Revisar":"Pendiente",email:S.email,registradoEn:firebase.firestore.FieldValue.serverTimestamp(),horaManual:!!atras,creado:new Date().toISOString(),creadoPor:S.email});
       if(d.lectura!=null&&(e.ultimaLectura==null||d.lectura>e.ultimaLectura)){try{await S.db.doc("equipos/"+e._doc).update({ultimaLectura:d.lectura,ultimaFecha:d.fecha})}catch(x){console.warn("ultimaLectura",x)}}
       toast("Tanqueo guardado: "+d.equipo+" · "+fmtFecha(d.fecha));
       ["#t_lect","#t_gal","#t_val","#t_obs"].forEach(s=>$(s).value="");$("#t_sinfoto").checked=false;solo.checked=false;
@@ -432,7 +435,7 @@ function cerrarModal(){$("#modalRoot").innerHTML=""}
 function abrirTanqueo(id){
   const t=S.tanqueos.find(x=>x.id===id);if(!t)return;const d=t._d||{flags:[]};const h=t.medidor==="Horas";
   $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Detalle del tanqueo">
-  <div class="hd"><div><h2>${esc(t.equipo)} · ${fmtFecha(t.fecha)} ${esc(t.hora)}</h2><p class="muted" style="margin:2px 0 0">${esc(t.conductor)} · ${esc(centroNombre(t.centro))}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
+  <div class="hd"><div><h2>${esc(t.equipo)} · ${fmtFecha(t.fecha)} ${esc(t.hora)}</h2><p class="muted" style="margin:2px 0 0">${esc(t.conductor)} · ${esc(centroNombre(t.centro))}${t.registradoEn&&t.registradoEn.toDate?" · guardado "+t.registradoEn.toDate().toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"}):""}${t.horaManual?" · fecha puesta a mano":""}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
   <div class="kv"><div><span>${h?"Horómetro":"Kilometraje"}</span><b>${nf(t.lectura,h?1:0)}</b></div><div><span>Galones</span><b>${nf(t.galones,3)}</b></div><div><span>Valor</span><b>${money(t.valor)}</b></div><div><span>Valor por galón</span><b>${d.ppg?money(d.ppg):"—"}</b></div>
   <div><span>Lectura anterior</span><b>${nf(d.ant,h?1:0)}</b></div><div><span>${h?"Horas trabajadas":"Km recorridos"}</span><b>${nf(d.rec,h?1:0)}</b></div><div><span>${h?"Horas/gal":"Km/gal"}</span><b>${d.rend?nf(d.rend,2):"—"}</b></div><div><span>${h?"Gal/hora":"Gal/100 km"}</span><b>${d.cons?nf(d.cons,2):"—"}</b></div></div>
   ${d.flags.length?`<div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div>`:""}
@@ -440,6 +443,7 @@ function abrirTanqueo(id){
   ${t.galones>0?`<figure><img id="im2" alt="Foto de la factura"><figcaption class="small muted">Factura</figcaption></figure>`:""}</div>
   ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validación (administrador)</h3>
    <div class="form"><label class="f">Estado<select id="v_est">${ESTADOS.map(e=>`<option ${e===t.validacion?"selected":""}>${e}</option>`).join("")}</select></label>
+   <label class="f">Fecha<input type="date" id="v_fecha" value="${esc(t.fecha)}"></label><label class="f">Hora<input type="time" id="v_hora" value="${esc(t.hora)}"></label>
    <label class="f">${h?"Horómetro":"Kilometraje"}<input id="v_lect" inputmode="decimal" value="${t.lectura??""}"></label>
    <label class="f">Galones<input id="v_gal" inputmode="decimal" value="${t.galones??""}"></label>
    <label class="f">Valor (COP)<input id="v_val" inputmode="numeric" value="${t.valor??""}"></label>
@@ -450,7 +454,7 @@ function abrirTanqueo(id){
   cargarFoto(t.fotoLectura,$("#im1"));if($("#im2"))cargarFoto(t.fotoFactura,$("#im2"));
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
   const fv=$("#fVal");if(fv){
-    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
+    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
     $("#v_del").onclick=()=>$("#v_conf").hidden=false;
     $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
   }

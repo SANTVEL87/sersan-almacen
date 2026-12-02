@@ -132,7 +132,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-02 · C</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-02 · E</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -142,7 +142,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 const DEF_CFG={centros:[{id:"sogamoso-t5",nombre:"Sogamoso T5"}],conductores:[],precios:{"ACPM":11420,"Gasolina corriente":16140},tolerancia:5,preaviso:0.9};
 const TIPOS=["Vehículo","Maquinaria","Equipo menor"];
 const ESTADOS=["Pendiente","Verificado","Corregido","Revisar"];
-const S={cfg:null,equipos:[],tanqueos:[],mant:[],planes:[],pend:[],loaded:{},centro:"",db:null,assets:null,downloads:null,user:null,canWrite:true,canEdit:false,uid:null,err:null,slow:false,mes:""};
+const S={cfg:null,equipos:[],tanqueos:[],mant:[],planes:[],pend:[],sol:[],loaded:{},centro:"",db:null,assets:null,downloads:null,user:null,canWrite:true,canEdit:false,uid:null,err:null,slow:false,mes:""};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=(v,d=0)=>v==null||v===""||isNaN(v)?"—":Number(v).toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -236,10 +236,10 @@ async function cargarFoto(f,imgEl){
 
 /* ---------- navegación ---------- */
 function route(){const h=(location.hash||"#inicio").slice(1);return h||"inicio"}
-function bottomNav(r,avCount){
+function bottomNav(r,avCount,nSol){
   const nav=$("#bnav");if(!nav)return;
-  const it=S.rol==="conductor"?[["combustible","⛽","Tanquear",r==="combustible"],["comb-registros","📋","Mis tanqueos",r==="comb-registros"],["comb-aceite","🛢️","Aceite",r==="comb-aceite",avCount]]
-   :[["inicio","🏠","Inicio",r==="inicio"],["combustible","⛽","Tanquear",r==="combustible"],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["ajustes","⚙️","Ajustes",r==="ajustes"]];
+  const it=S.rol==="conductor"?[["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Mis tanqueos",r==="comb-registros"],["comb-aceite","🛢️","Aceite",r==="comb-aceite",avCount]]
+   :[["inicio","🏠","Inicio",r==="inicio"],["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["ajustes","⚙️","Ajustes",r==="ajustes"]];
   nav.innerHTML=it.map(([h,i,l,on,b])=>`<a href="#${h}" aria-current="${!!on}"><span class="i" aria-hidden="true">${i}</span>${esc(l)}${b?`<span class="badge">${b}</span>`:""}</a>`).join("");nav.hidden=false;
 }
 function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
@@ -263,10 +263,11 @@ function render(){
   if(S.slow&&!S.loaded.tanqueos)html+=`<div class="notice warn" style="margin-bottom:12px">Los datos están tardando en llegar. Revisa la conexión; la página seguirá intentando.</div>`;
   const av=S.rol==="admin"?avisosPlanes():S.rol==="conductor"?avisosPlanes().filter(x=>misEquipos().includes(x.p.equipo)):[];const navM=document.querySelector('[data-nav="mant"]');navM.textContent="Mantenimiento"+(av.length?" ("+av.length+")":"");
   if(av.length&&!r.startsWith("mant-planes"))html+=`<div class="notice ${av.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:14px"><b>Cambio de aceite cerca o vencido:</b><ul style="margin:6px 0 0;padding-left:18px">${av.map(x=>`<li>${esc(avisoTexto(x))}</li>`).join("")}</ul></div>`;
-  bottomNav(r,av.length);document.body.classList.toggle("cond",S.rol==="conductor");
-  if(S.rol==="conductor"){html+=`<h1>${r==="comb-registros"?"Mis tanqueos":r==="comb-aceite"?"Cambio de aceite":"Hola, "+esc(S.nombre.split(" ")[0])}</h1><p class="muted" style="margin:4px 0 14px">${r==="comb-registros"?"Los tanqueos que has registrado.":r==="comb-aceite"?"Cuánto le falta a tu equipo para el cambio de aceite.":"Registra tu tanqueo con la foto del km u horómetro y la de la factura."}</p>`+(r==="comb-registros"?vRegistros():r==="comb-aceite"?vAceiteConductor():vTanqueo())}
+  const nSol=S.rol==="admin"?0:(solMia()||{}).estado==="Autorizada"?1:0;
+  bottomNav(r,av.length,nSol);document.body.classList.toggle("cond",S.rol==="conductor");
+  if(S.rol==="conductor"){html+=`<h1>${r==="comb-registros"?"Mis tanqueos":r==="comb-aceite"?"Cambio de aceite":"Hola, "+esc(S.nombre.split(" ")[0])}</h1><p class="muted" style="margin:4px 0 14px">${r==="comb-registros"?"Los tanqueos que has registrado.":r==="comb-aceite"?"Cuánto le falta a tu equipo para el cambio de aceite.":(reqSol()?"Cuando un administrador te habilite el tanqueo, regístralo aquí con las fotos.":"Registra tu tanqueo con la foto del km u horómetro y la de la factura.")}</p>`+(r==="comb-registros"?vRegistros():r==="comb-aceite"?vAceiteConductor():vTanqueo())}
   else if(r==="inicio")html+=vInicio();
-  else if(r.startsWith("comb")){html+=`<h1>${r==="comb-registros"?"Registros de combustible":r==="comb-resumen"?"Por placa / equipo":"Registrar tanqueo"}</h1><div style="height:14px"></div>`+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
+  else if(r.startsWith("comb")){html+=`<h1>${r==="comb-registros"?"Registros de combustible":r==="comb-resumen"?"Por placa / equipo":"Tanqueos"}</h1><div style="height:14px"></div>`+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
   else if(r.startsWith("mant")){html+=`<h1>Mantenimiento</h1>`+subnav(MANT_TABS,r==="mant-nuevo"?"mantenimiento":r==="mant-falla"?"mant-correctivos":r)+(r==="mant-nuevo"?vMantNuevo():r==="mant-correctivos"?vCorrectivos():r==="mant-falla"?vFalla():r==="mant-pendientes"?vPendientes():r==="mant-equipo"?vHojaVida():r==="mant-planes"?vPlanes():vPreventivos())}
   else if(r==="ajustes")html+=vAjustes();
   else html+=vInicio();
@@ -290,6 +291,7 @@ function vInicio(){
     <div class="stat"><div class="k">Valor ${esc(mesLabel(mes))}</div><div class="v">${money(tm.reduce((a,t)=>a+(t.valor||0),0))}</div></div>
     <div class="stat"><div class="k">Mantenimientos vencidos / próximos</div><div class="v"><span style="color:var(--bad)">${venc}</span> / <span style="color:var(--warn)">${prox}</span></div></div>
   </div>
+  ${(()=>{const l=solCentro();const p=0,a=l.filter(x=>x.estado==="Autorizada").length;return p||a?`<p class="notice ${p?"warn":""}" style="margin-top:14px">${p?`<b>${p} solicitud${p>1?"es":""} de tanqueo por autorizar.</b> `:""}${a?`${a} proceso${a>1?"s":""} de tanqueo abierto${a>1?"s":""} (habilitado${a>1?"s":""} y sin registrar). `:""}<a href="#combustible">Ver procesos</a></p>`:""})()}
   ${rev?`<p class="notice warn" style="margin-top:14px"><b>${rev} registro${rev>1?"s":""} de combustible por revisar</b> (precio fuera de referencia, sin fotos o marcado para revisar). <a href="#comb-registros">Ver registros</a></p>`:""}
   <h2 style="margin:22px 0 10px">Últimos tanqueos</h2>${tablaTanqueos(ult,true)}`;
 }
@@ -301,12 +303,16 @@ function eqOptions(filtro,sel){const es=eqCentro().filter(e=>e.activo!==false&&f
 function condOptions(){const cs=cfg().conductores.filter(c=>!S.centro||!c.centro||c.centro===S.centro).map(c=>c.nombre).sort();return`<option value="">Selecciona…</option>`+cs.map(n=>`<option>${esc(n)}</option>`).join("")}
 function vTanqueo(){
   if(!S.canWrite)return`<div class="notice">Tienes acceso solo de lectura. Pide al administrador acceso de Colaborador para registrar tanqueos.</div>`;
-  if(!S.centro&&cfg().centros.length>1)return`<div class="notice">Elige primero el centro de costos arriba.</div>`;
-  return`<form id="fTanq" class="card section" novalidate>
+  if(!S.centro&&cfg().centros.length>1&&S.rol!=="conductor")return`<div class="notice">Elige primero el centro de costos arriba.</div>`;
+  let top="";const sol=S.rol==="conductor"?solMia():null;
+  if(S.rol==="admin")top=vSolicitudesAdmin();
+  else if(reqSol()&&!sol)return vSolConductor();
+  else if(sol&&sol.estado==="Autorizada")top=`<div class="notice ok" style="margin-bottom:12px;border-left:4px solid var(--ok)"><b>Tanqueo habilitado</b> para ${esc(sol.equipo)}${sol.galonesAut?" · hasta "+nf(sol.galonesAut,1)+" galones":""}${sol.notaAdmin?" · "+esc(sol.notaAdmin):""}. El proceso queda abierto hasta que guardes este registro.</div>`;
+  return top+`<form id="fTanq" class="card section" novalidate>
   <div class="form">
     <div class="full calc" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))"><div><span>Fecha</span><b id="t_now_f">${fmtFecha(today())}</b></div><div><span>Hora</span><b id="t_now_h">${nowHM()}</b></div><div style="grid-column:span 2"><span>Se registran solas al guardar y no se pueden cambiar.</span></div></div>
     ${S.rol==="conductor"?`<label class="f">Conductor / operador<select id="t_cond" disabled><option>${esc(S.nombre)}</option></select></label>`:`<label class="f">Conductor / operador<select id="t_cond" data-keep required>${condOptions()}</select></label>`}
-    <label class="f">Placa o equipo<select id="t_eq" data-keep required>${eqOptions(()=>true)}</select></label>
+    <label class="f">Placa o equipo<select id="t_eq" data-keep required ${sol&&sol.estado==="Autorizada"?"disabled":""}>${eqOptions(()=>true)}</select><span class="h" id="t_solhint"></span></label>
     <label class="f">Combustible<select id="t_comb" data-keep>${Object.keys(cfg().precios).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
     <label class="f" id="t_lect_w"><span id="t_lbl_lect">Kilometraje</span><input id="t_lect" data-keep inputmode="decimal" placeholder="Ej. 61827" required><span class="h" id="t_hint_lect"></span></label>
     <label class="chk full" id="t_solo_wrap" hidden><input type="checkbox" id="t_solo" data-keep> Solo reporto la lectura del horómetro (no hubo tanqueo)</label>
@@ -326,7 +332,9 @@ function vTanqueo(){
 }
 function bindTanqueo(){
   const f=$("#fTanq");if(!f)return;
-  const eq=$("#t_eq"),solo=$("#t_solo");
+  const eq=$("#t_eq"),solo=$("#t_solo");bindSolAdmin();
+  const miSol=S.rol==="conductor"?solMia():null;if(miSol&&miSol.estado==="Autorizada"){if(![...eq.options].some(o=>o.value===miSol.equipo))eq.insertAdjacentHTML("beforeend",`<option value="${esc(miSol.equipo)}">${esc(miSol.equipo)}</option>`);eq.value=miSol.equipo;const e0=eqById(miSol.equipo);if(e0&&e0.combustible)$("#t_comb").value=e0.combustible}
+  const solDe=()=>S.rol==="conductor"?(miSol&&miSol.estado==="Autorizada"?miSol:null):S.sol.filter(x=>x.equipo===eq.value&&x.estado==="Autorizada")[0]||null;
   const prev=(inp,img)=>inp.addEventListener("change",()=>{const fl=inp.files[0];if(fl){img.src=URL.createObjectURL(fl);img.hidden=false}else img.hidden=true});
   prev($("#t_f1"),$("#t_p1"));prev($("#t_f2"),$("#t_p2"));
   const upd=()=>{
@@ -337,6 +345,7 @@ function bindTanqueo(){
     $("#t_solo_wrap").hidden=!horas;if(!horas)solo.checked=false;
     f.querySelectorAll("[data-tq]").forEach(x=>x.hidden=solo.checked);
     const ult=e?lecturaActual(e.id):{};
+    const sd=solDe();$("#t_solhint").textContent=S.rol==="admin"&&sd?"Hay un proceso abierto de "+(sd.conductor||"")+" para este equipo; se cerrará con este registro.":"";
     $("#t_hint_lect").textContent=ult.lectura!=null?"Última lectura: "+nf(ult.lectura,horas?1:0)+(horas?" h":" km")+" ("+fmtFecha(ult.fecha)+")":"";
     calc();
   };
@@ -374,8 +383,10 @@ function bindTanqueo(){
       const ref=d.equipo+"-"+d.fecha;
       const fl=f1&&!na?await subirFoto(f1,ref):null;const ff=f2?await subirFoto(f2,ref):null;
       btn.textContent="Guardando…";
-      await S.db.collection("tanqueos").add({...d,medidor:e.medidor,tipo:e.tipo,centro:e.centro,fotoLectura:fl,fotoFactura:ff,validacion:sin?"Revisar":"Pendiente",email:S.email,registradoEn:firebase.firestore.FieldValue.serverTimestamp(),horaManual:!!atras,creado:new Date().toISOString(),creadoPor:S.email});
+      const sd=solDe();
+      const tref=await S.db.collection("tanqueos").add({...d,solicitud:sd?sd.id:null,medidor:e.medidor,tipo:e.tipo,centro:e.centro,fotoLectura:fl,fotoFactura:ff,validacion:sin?"Revisar":"Pendiente",email:S.email,registradoEn:firebase.firestore.FieldValue.serverTimestamp(),horaManual:!!atras,creado:new Date().toISOString(),creadoPor:S.email});
       if(d.lectura!=null&&(e.ultimaLectura==null||d.lectura>e.ultimaLectura)){try{await S.db.doc("equipos/"+e._doc).update({ultimaLectura:d.lectura,ultimaFecha:d.fecha})}catch(x){console.warn("ultimaLectura",x)}}
+      if(sd){try{await S.db.doc("solicitudes/"+sd.id).update({estado:"Cerrada",tanqueoId:tref.id,cerradaEn:new Date().toISOString()})}catch(x){console.warn("cerrar solicitud",x);toast("Tanqueo guardado, pero no se pudo cerrar la solicitud. Avisa al administrador.")}}
       toast("Tanqueo guardado: "+d.equipo+" · "+fmtFecha(d.fecha));
       ["#t_lect","#t_gal","#t_val","#t_obs"].forEach(s=>$(s).value="");$("#t_sinfoto").checked=false;solo.checked=false;
       ["#t_f1","#t_f2"].forEach(s=>$(s).value="");["#t_p1","#t_p2"].forEach(s=>$(s).hidden=true);upd();
@@ -384,6 +395,54 @@ function bindTanqueo(){
   });
 }
 function dbErr(x){const c=x&&x.code;if(c==="invalid_argument")return"No tienes permiso para guardar en este aplicativo, o un dato no es válido. Pide acceso de Colaborador al administrador.";if(c==="quota_exceeded")return"Se llenó el espacio de la base de datos. Avisa al administrador.";if(c==="resource_exhausted")return"Demasiados envíos seguidos. Espera un momento e intenta de nuevo.";if(c==="unavailable")return"No hay conexión con la base de datos. Intenta de nuevo en un momento.";return(x&&x.message)||"No se pudo guardar. Intenta de nuevo."}
+
+/* ---------- COMBUSTIBLE: procesos de tanqueo (los abre el administrador) ---------- */
+const reqSol=()=>cfg().requiereSolicitud!==false;
+const SOL_ABIERTA=["Autorizada"];
+const solPill=e=>`<span class="pill ${e==="Autorizada"?"p-warn":e==="Cerrada"?"p-ok":"p-mut"}">${esc(e==="Autorizada"?"Abierto, sin registrar":e==="Cerrada"?"Cerrado (tanqueó)":e)}</span>`;
+function hace(iso){if(!iso)return"";const m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));if(m<1)return"hace un momento";if(m<60)return"hace "+m+" min";const h=Math.floor(m/60);if(h<48)return"hace "+h+" h"+(m%60&&h<6?" "+(m%60)+" min":"");return"hace "+Math.floor(h/24)+" días"}
+const fechaHora=iso=>{if(!iso)return"—";const d=new Date(iso);return fmtFecha(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const solCentro=()=>S.sol.filter(x=>!S.centro||!x.centro||x.centro===S.centro);
+const solMia=()=>S.sol.filter(x=>x.email===S.email&&x.estado==="Autorizada").sort((a,b)=>(b.creado||"").localeCompare(a.creado||""))[0];
+function vSolicitudesAdmin(){
+  if(S.solErr)return`<div class="notice bad" style="margin-bottom:14px">No se pudieron leer los procesos de tanqueo: falta pegar las reglas nuevas de Firebase.</div>`;
+  const l=solCentro();const ab=l.filter(x=>x.estado==="Autorizada").sort((a,b)=>(a.creado||"").localeCompare(b.creado||""));
+  const hist=l.filter(x=>x.estado!=="Autorizada").sort((a,b)=>(b.creado||"").localeCompare(a.creado||"")).slice(0,40);
+  const conds=cfg().conductores.filter(c=>c.email&&(!S.centro||!c.centro||c.centro===S.centro));
+  return`<div class="section" style="margin-bottom:22px"><div class="hd"><h2>Habilitar tanqueo</h2>${reqSol()?"":`<span class="pill p-mut">No obligatorio (Ajustes)</span>`}</div>
+  <form id="fSolAdm" class="card section" novalidate><p class="muted small" style="margin:0">Cuando un conductor te pida tanquear (por WhatsApp o en la oficina), abre aquí el proceso. Al conductor se le activa el formulario y el proceso se cierra cuando registre el tanqueo.</p><div class="form">
+   <label class="f">Placa o equipo<select id="o_eq" data-keep>${eqOptions(()=>true)}</select></label>
+   <label class="f">Conductor / operador<select id="o_cond" data-keep><option value="">Selecciona…</option>${conds.map(c=>`<option value="${esc(c.email)}">${esc(c.nombre)}</option>`).join("")}</select>${conds.length?"":`<span class="h">No hay conductores con correo. Agrégalos en Ajustes.</span>`}</label>
+   <label class="f">Galones máximos (opcional)<input id="o_gal" data-keep inputmode="decimal" placeholder="Ej. 15"></label>
+   <label class="f">Nota (opcional)<input id="o_nota" data-keep placeholder="Ej. tanquear en la estación de la salida"></label></div>
+   <div id="o_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" id="o_btn" type="submit">Abrir proceso de tanqueo</button></div></form>
+  <h3 style="margin-top:6px">Procesos abiertos (${ab.length})</h3>
+  ${ab.length?`<div class="alerts">${ab.map(x=>`<div class="alert" style="border-left:4px solid var(--warn)"><div class="row"><span class="eq">${esc(x.equipo)}</span><span class="spacer"></span>${solPill(x.estado)}</div>
+    <div class="small"><b>${esc(x.conductor||x.email)}</b> · abierto por ${esc(x.autorizadaPor||"—")} el ${fechaHora(x.creado)}</div>
+    <div class="small"><b>Lleva ${hace(x.creado).replace("hace ","")} sin registrar.</b>${x.galonesAut?" Máximo "+nf(x.galonesAut,1)+" gal.":""}${x.notaAdmin?" "+esc(x.notaAdmin):""}</div>
+    <div class="row"><button class="btn sm danger" type="button" data-solanu="${esc(x.id)}">Anular proceso</button></div></div>`).join("")}</div>`:`<div class="notice">No hay procesos abiertos.</div>`}
+  ${hist.length?`<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">Historial de procesos (${hist.length})</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Abierto</th><th>Equipo</th><th>Conductor</th><th>Abrió</th><th>Estado</th><th>Cerrado</th><th>Tiempo</th></tr></thead><tbody>${hist.map(x=>`<tr><td>${fechaHora(x.creado)}</td><td><b>${esc(x.equipo)}</b></td><td>${esc(x.conductor||x.email)}</td><td>${esc(x.autorizadaPor||"—")}</td><td>${solPill(x.estado)}</td><td>${fechaHora(x.cerradaEn)}</td><td>${x.cerradaEn&&x.creado?(()=>{const m=Math.round((new Date(x.cerradaEn)-new Date(x.creado))/60000);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"})():"—"}</td></tr>`).join("")}</tbody></table></div></details>`:""}
+  </div><h2 style="margin-bottom:10px">Registrar tanqueo (administrador)</h2>`;
+}
+function bindSolAdmin(){
+  document.querySelectorAll("[data-solanu]").forEach(b=>b.onclick=async()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Seguro? Anular";return}try{await S.db.doc("solicitudes/"+b.dataset.solanu).update({estado:"Anulado",motivo:"Anulado por "+S.email,cerradaEn:new Date().toISOString()});toast("Proceso anulado")}catch(x){toast(dbErr(x))}});
+  const f=$("#fSolAdm");if(!f)return;const eq=$("#o_eq"),co=$("#o_cond");
+  eq.addEventListener("change",()=>{const e=eqById(eq.value);if(e&&e.conductor){const c=cfg().conductores.find(c=>c.nombre===e.conductor&&c.email);if(c)co.value=c.email}});
+  f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#o_err");err.hidden=true;const e=eqById(eq.value);const c=cfg().conductores.find(c=>c.email===co.value);
+    const falt=[];if(!e)falt.push("placa o equipo");if(!c)falt.push("conductor");if(falt.length){err.textContent="Falta: "+falt.join(", ")+".";err.hidden=false;return}
+    if(S.sol.some(x=>x.estado==="Autorizada"&&x.equipo===e.id)){err.textContent=e.id+" ya tiene un proceso abierto. Anúlalo primero si quieres abrir otro.";err.hidden=false;return}
+    const b=$("#o_btn");b.disabled=true;
+    try{const now=new Date().toISOString();await S.db.collection("solicitudes").add({equipo:e.id,centro:e.centro,conductor:c.nombre,email:c.email,estado:"Autorizada",galonesAut:num($("#o_gal").value),notaAdmin:$("#o_nota").value.trim(),autorizadaPor:S.email,autorizadaEn:now,creado:now});
+      toast("Tanqueo habilitado para "+c.nombre+" · "+e.id);["#o_gal","#o_nota"].forEach(s=>$(s).value="");eq.value="";co.value=""}
+    catch(x){err.textContent=dbErr(x);err.hidden=false}finally{b.disabled=false}});
+}
+function vSolConductor(){
+  if(S.solErr)return`<div class="notice bad">No se pudo consultar si tienes un tanqueo habilitado. Avisa al administrador (faltan las reglas nuevas de Firebase).</div>`;
+  const rec=S.sol.filter(x=>x.email===S.email&&x.estado==="Cerrada").sort((a,b)=>(b.creado||"").localeCompare(a.creado||""));
+  return`<div class="card section" style="text-align:center;padding:28px 18px"><div style="font-size:44px" aria-hidden="true">⛽</div><h2>No tienes un tanqueo habilitado</h2><p class="muted" style="margin:0">Pide el tanqueo a un administrador por WhatsApp o en la oficina. Cuando te lo habilite, aquí te aparece el formulario para registrarlo.</p></div>`
+  +(rec.length?`<h3 style="margin:18px 0 8px">Últimos tanqueos habilitados</h3><div class="tbl"><table><thead><tr><th>Habilitado</th><th>Equipo</th><th>Registrado</th></tr></thead><tbody>${rec.slice(0,6).map(x=>`<tr><td>${fechaHora(x.creado)}</td><td><b>${esc(x.equipo)}</b></td><td>${fechaHora(x.cerradaEn)}</td></tr>`).join("")}</tbody></table></div>`:"");
+}
+function bindSolConductor(){}
 
 /* ---------- COMBUSTIBLE: registros ---------- */
 function mesesDisp(){const s=new Set(tanqCentro().map(t=>(t.fecha||"").slice(0,7)).filter(Boolean));s.add(today().slice(0,7));return[...s].sort().reverse()}
@@ -820,6 +879,7 @@ function vAjustes(){
     <label class="f">Tolerancia (± $/gal)<input id="a_tol" inputmode="numeric" value="${c.tolerancia}"></label><label class="f">Preaviso mantenimiento (%)<input id="a_pre" inputmode="numeric" value="${Math.round(c.preaviso*100)}"></label></div>
     <div class="row end"><button class="btn primary" type="submit">Guardar</button></div></form>
   </div>
+  <div class="card section" style="margin-top:14px"><h3>Control de tanqueo</h3><label class="chk"><input type="checkbox" id="a_reqsol" ${reqSol()?"checked":""}> El conductor solo puede registrar un tanqueo si un administrador le abrió el proceso</label><p class="small muted" style="margin:0">Si lo desactivas, los conductores registran el tanqueo directamente.</p></div>
   <form class="card section" id="fAdm" style="margin-top:14px"><h3>Administradores</h3><p class="small muted" style="margin:0">Ven todo: resúmenes, validación, mantenimiento y ajustes.</p>
    <div class="flags">${[...ADMINS_BASE.map(m=>[m,0]),...(c.adminEmails||[]).map(m=>[m,1])].map(([m,x])=>`<span class="pill p-mut">${esc(m)}${x?` <button type="button" class="btn sm ghost" data-deladm="${esc(m)}" style="padding:0 4px" aria-label="Quitar">×</button>`:""}</span>`).join("")}</div>
    <div class="row"><input id="a_adm" data-keep type="email" placeholder="correo@gmail.com" style="flex:1"><button class="btn" type="submit">Agregar administrador</button></div></form>
@@ -847,6 +907,7 @@ function bindAjustes(){
   fc.addEventListener("submit",e=>{e.preventDefault();const n=$("#a_centro").value.trim();if(!n)return;const id=n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(cfg().centros.some(c=>c.id===id))return toast("Ese centro ya existe");$("#a_centro").value="";saveCfg({centros:[...cfg().centros,{id,nombre:n}]})});
   $("#fPrecios").addEventListener("submit",e=>{e.preventDefault();const pr={};document.querySelectorAll("[data-precio]").forEach(i=>pr[i.dataset.precio]=int(i.value)||0);saveCfg({precios:pr,tolerancia:int($("#a_tol").value)||0,preaviso:Math.min(99,Math.max(1,int($("#a_pre").value)||90))/100})});
   $("#fCond").addEventListener("submit",e=>{e.preventDefault();const n=$("#a_cond").value.trim();const m=$("#a_cmail").value.trim().toLowerCase();if(!n)return;const l=cfg().conductores.filter(c=>c.nombre!==n);l.push({nombre:n,email:m||null,centro:$("#a_cond_c").value});$("#a_cond").value="";$("#a_cmail").value="";saveCfg({conductores:l})});
+  $("#a_reqsol").addEventListener("change",e=>saveCfg({requiereSolicitud:e.target.checked}));
   $("#fAdm").addEventListener("submit",e=>{e.preventDefault();const m=$("#a_adm").value.trim().toLowerCase();if(!m||!m.includes("@"))return;$("#a_adm").value="";saveCfg({adminEmails:[...new Set([...(cfg().adminEmails||[]),m])]})});
   document.querySelectorAll("[data-deladm]").forEach(b=>b.addEventListener("click",()=>saveCfg({adminEmails:(cfg().adminEmails||[]).filter(x=>x!==b.dataset.deladm)})));
   document.querySelectorAll("[data-delcond]").forEach(b=>b.addEventListener("click",()=>{const l=[...cfg().conductores];l.splice(+b.dataset.delcond,1);saveCfg({conductores:l})}));
@@ -868,7 +929,8 @@ function vAcceso(){
 }
 /* ---------- enlaces ---------- */
 function bind(r){
-  if(r==="combustible")bindTanqueo();
+  if(r==="combustible"){bindTanqueo();bindSolConductor()}
+  if(r==="inicio")bindSolAdmin();
   if(r==="comb-registros"||r==="comb-resumen"||r==="inicio")bindFiltros();
   if(r==="mantenimiento")document.querySelectorAll("[data-plan]").forEach(a=>a.addEventListener("click",()=>ls.set("planSel",a.dataset.plan)));
   if(r==="mant-nuevo")bindMantNuevo();
@@ -909,7 +971,7 @@ function start(){
     S.rol=rolDe(S.email);
     if(S.rol==="sin-permiso"){render();return}
     S.canEdit=S.rol==="admin";S.canWrite=true;
-    if(S.rol==="conductor"){const k=cfg().conductores.find(x=>(x.email||"").toLowerCase()===S.email);S.nombre=k.nombre;S.centro=k.centro||""}
+    if(S.rol==="conductor"){const k=cfg().conductores.find(x=>(x.email||"").toLowerCase()===S.email);S.nombre=k.nombre;S.centro=k.centro||""}else S.nombre="";
     if(!S.centro&&cfg().centros.length===1)S.centro=cfg().centros[0].id;
     const timer=setTimeout(()=>{S.slow=true;scheduleRender()},10000);
     const sub=(q,name,fn)=>unsubs.push(q.onSnapshot(snap=>{fn(snap.docs.map(d=>({...d.data(),id:d.id,_doc:d.id})));if(!snap.metadata.fromCache){S.loaded[name]=true;if(name==="tanqueos")clearTimeout(timer)}scheduleRender()},err=>{S.err=err;S.loaded[name]=true;console.warn(name,err);scheduleRender()}));
@@ -918,8 +980,10 @@ function start(){
       sub(S.db.collection("tanqueos"),"tanqueos",l=>{S.tanqueos=l});
       sub(S.db.collection("mantenimientos"),"mantenimientos",l=>{S.mant=l});
       sub(S.db.collection("planes"),"planes",l=>{S.planes=l});
+      unsubs.push(S.db.collection("solicitudes").onSnapshot(snap=>{S.sol=snap.docs.map(d=>({...d.data(),id:d.id}));S.solErr=null;scheduleRender()},err=>{S.solErr=err;console.warn("solicitudes",err);scheduleRender()}));
       unsubs.push(S.db.collection("pendientes").onSnapshot(snap=>{S.pend=snap.docs.map(d=>({...d.data(),id:d.id}));S.pendErr=null;scheduleRender()},err=>{S.pendErr=err;console.warn("pendientes",err);scheduleRender()}));
-    }else{sub(S.db.collection("tanqueos").where("email","==",S.email),"tanqueos",l=>{S.tanqueos=l});sub(S.db.collection("planes"),"planes",l=>{S.planes=l})}
+    }else{sub(S.db.collection("tanqueos").where("email","==",S.email),"tanqueos",l=>{S.tanqueos=l});sub(S.db.collection("planes"),"planes",l=>{S.planes=l});
+      unsubs.push(S.db.collection("solicitudes").where("email","==",S.email).onSnapshot(snap=>{S.sol=snap.docs.map(d=>({...d.data(),id:d.id}));S.solErr=null;scheduleRender()},err=>{S.solErr=err;console.warn("solicitudes",err);scheduleRender()}))}
     unsubs.push(S.db.doc("config/general").onSnapshot(s=>{S.cfg=s.exists?{...DEF_CFG,...s.data()}:null;const nr=rolDe(S.email);if(nr!==S.rol){S.rol=nr;S.canEdit=nr==="admin"}if(S.centro&&!cfg().centros.some(c=>c.id===S.centro))S.centro="";scheduleRender()},()=>{}));
     render();
   });

@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · O</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · Q</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -473,12 +473,12 @@ function filtrosHtml(extra){const m=mesDefecto();return`<div class="row" style="
   <label class="f" style="flex:0 1 180px">Mes<select id="fMes">${mesesDisp().map(x=>`<option value="${x}" ${x===m?"selected":""}>${esc(mesLabel(x))}</option>`).join("")}<option value="*" ${m==="*"?"selected":""}>Todos los meses</option></select></label>${extra||""}</div>`}
 function tablaTanqueos(list,corta){
   if(!list.length)return`<div class="notice">Todavía no hay tanqueos en este periodo. El primero aparecerá aquí apenas un conductor lo registre en <a href="#combustible">Registrar tanqueo</a>.</div>`;
-  return`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Conductor</th><th>Placa / equipo</th>${corta?"":"<th>Combustible</th>"}<th class="n">Km / horas</th><th class="n">Galones</th><th class="n">Valor</th>${corta?"":`<th class="n">$/gal</th><th class="n">Recorrido</th><th class="n">Rend.</th><th class="n">Consumo</th>`}<th>Fotos</th><th>Estado</th>${corta?"":"<th>Alertas</th>"}</tr></thead><tbody>
+  return`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Conductor</th><th>Placa / equipo</th>${corta?"":"<th>Combustible</th>"}<th class="n">Km / horas</th><th class="n">Galones</th><th class="n">Valor</th>${corta?"":`<th class="n">$/gal</th><th class="n">Recorrido</th><th class="n">Rend.</th><th class="n">Consumo</th>`}<th>Fotos</th><th>Estado</th>${corta?"":"<th>Alertas</th>"}${S.canEdit?"<th></th>":""}</tr></thead><tbody>
   ${list.map(t=>{const d=t._d||{flags:[]};const h=t.medidor==="Horas";return`<tr class="click" data-tid="${esc(t.id)}" tabindex="0"><td>${fmtFecha(t.fecha)}</td><td>${esc(t.hora)}</td><td>${esc(t.conductor)}</td><td><b>${esc(t.equipo)}</b></td>${corta?"":`<td>${esc(t.combustible||"Solo lectura")}</td>`}
   <td class="n">${nf(t.lectura,h?1:0)}${t.lectura!=null?(h?" h":" km"):""}</td><td class="n">${nf(t.galones,3)}</td><td class="n">${money(t.valor)}</td>
   ${corta?"":`<td class="n">${d.ppg?money(d.ppg):"—"}</td><td class="n">${d.rec!=null?nf(d.rec,h?1:0):"—"}</td><td class="n">${d.rend?nf(d.rend,2)+(h?" h/gal":" km/gal"):"—"}</td><td class="n">${d.cons?nf(d.cons,2)+(h?" gal/h":" gal/100km"):"—"}</td>`}
-  <td>${fotoChips(t)}</td><td>${estadoPill(t.validacion)}</td>${corta?"":`<td><div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div></td>`}</tr>`}).join("")}
-  </tbody></table></div>`;
+  <td>${fotoChips(t)}</td><td>${estadoPill(t.validacion)}</td>${corta?"":`<td><div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div></td>`}${S.canEdit?`<td><span class="btn sm" style="white-space:nowrap">✎ Corregir</span></td>`:""}</tr>`}).join("")}
+  </tbody></table></div>${S.canEdit?`<p class="small muted" style="margin:6px 0 0">Toca cualquier registro para corregirlo o borrarlo.</p>`:""}`;
 }
 function fotoChips(t){if(t.historico)return`<span class="pill p-info" title="Importado del Excel; las fotos están en el chat">Excel</span>`;if(t.medidor==="N/A")return t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`;const a=t.fotoLectura?`<span class="pill p-ok">${t.medidor==="Horas"?"Horóm.":"Km"}</span>`:`<span class="pill p-mut">${t.medidor==="Horas"?"Horóm.":"Km"} —</span>`;if(!(t.galones>0))return a;const b=(t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`)+(esSurtidor(t.centro)?(t.fotoSurtidor?`<span class="pill p-ok">Surtidor</span>`:`<span class="pill p-mut">Surtidor —</span>`):"");return`<div class="flags">${a}${b}</div>`}
 function vRegistros(){
@@ -520,9 +520,9 @@ function abrirTanqueo(id){
   <div class="kv"><div><span>${h?"Horómetro":"Kilometraje"}</span><b>${nf(t.lectura,h?1:0)}</b></div><div><span>Galones</span><b>${nf(t.galones,3)}</b></div><div><span>Valor</span><b>${money(t.valor)}</b></div><div><span>Valor por galón</span><b>${d.ppg?money(d.ppg):"—"}</b></div>
   <div><span>Lectura anterior</span><b>${nf(d.ant,h?1:0)}</b></div><div><span>${h?"Horas trabajadas":"Km recorridos"}</span><b>${nf(d.rec,h?1:0)}</b></div><div><span>${h?"Horas/gal":"Km/gal"}</span><b>${d.rend?nf(d.rend,2):"—"}</b></div><div><span>${h?"Gal/hora":"Gal/100 km"}</span><b>${d.cons?nf(d.cons,2):"—"}</b></div></div>
   ${d.flags.length?`<div class="flags">${d.flags.map(([c,m])=>`<span class="pill ${c==="bad"?"p-bad":"p-warn"}">${esc(m)}</span>`).join("")}</div>`:""}
-  <div class="pics"><figure><img id="im1" alt="Foto del ${h?"horómetro":"kilometraje"}"><figcaption class="small muted">Foto del ${h?"horómetro":"kilometraje"}</figcaption></figure>
-  ${t.galones>0?`<figure><img id="im2" alt="Foto de la factura"><figcaption class="small muted">Factura</figcaption></figure>`:""}${t.galones>0&&(t.fotoSurtidor||esSurtidor(t.centro))?`<figure><img id="im3" alt="Foto del surtidor"><figcaption class="small muted">Surtidor${t.fotoSurtidor?"":" (sin foto)"}</figcaption></figure>`:""}</div>
-  ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validación (administrador)</h3>
+  <div class="pics"><figure><img id="im1" alt="Foto del ${h?"horómetro":"kilometraje"}"><figcaption class="small muted">Foto del ${h?"horómetro":"kilometraje"}</figcaption>${S.canEdit?`<label class="btn sm" style="margin-top:6px">📷 Cambiar foto<input type="file" accept="image/*" data-chg="fotoLectura" hidden></label><div class="small" data-chgmsg="fotoLectura"></div>`:""}</figure>
+  ${t.galones>0?`<figure><img id="im2" alt="Foto de la factura"><figcaption class="small muted">Factura</figcaption>${S.canEdit?`<label class="btn sm" style="margin-top:6px">📷 Cambiar foto<input type="file" accept="image/*" data-chg="fotoFactura" hidden></label><div class="small" data-chgmsg="fotoFactura"></div>`:""}</figure>`:""}${t.galones>0&&(t.fotoSurtidor||esSurtidor(t.centro))?`<figure><img id="im3" alt="Foto del surtidor"><figcaption class="small muted">Surtidor${t.fotoSurtidor?"":" (sin foto)"}</figcaption>${S.canEdit?`<label class="btn sm" style="margin-top:6px">📷 Cambiar foto<input type="file" accept="image/*" data-chg="fotoSurtidor" hidden></label><div class="small" data-chgmsg="fotoSurtidor"></div>`:""}</figure>`:""}</div>
+  ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validar o corregir (administrador)</h3>${t.editado?`<p class="small muted" style="margin:0">Última corrección: ${esc(fechaHora(t.editado))}${t.editadoPor?" por "+esc(t.editadoPor):""}</p>`:""}
    <div class="form"><label class="f">Estado<select id="v_est">${ESTADOS.map(e=>`<option ${e===t.validacion?"selected":""}>${e}</option>`).join("")}</select></label>
    <label class="f">Fecha<input type="date" id="v_fecha" value="${esc(t.fecha)}"></label><label class="f">Hora<input type="time" id="v_hora" value="${esc(t.hora)}"></label>
    <label class="f">Placa o equipo<select id="v_eq">${S.equipos.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===t.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
@@ -537,8 +537,17 @@ function abrirTanqueo(id){
   </div></div>`;
   cargarFoto(t.fotoLectura,$("#im1"));if($("#im2"))cargarFoto(t.fotoFactura,$("#im2"));if($("#im3")&&t.fotoSurtidor)cargarFoto(t.fotoSurtidor,$("#im3"));
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
+  document.querySelectorAll("#modalRoot [data-chg]").forEach(inp=>inp.addEventListener("change",async()=>{const k=inp.dataset.chg,fl=inp.files[0];const msg=document.querySelector(`[data-chgmsg="${k}"]`);if(!fl)return;
+    const fig=inp.closest("figure");msg.style.color="";msg.textContent="Guardando foto…";
+    try{const nf=await subirFoto(fl,t.equipo+"-"+t.fecha);await S.db.doc("tanqueos/"+t.id).update({[k]:nf,editado:new Date().toISOString(),editadoPor:S.email});t[k]=nf;
+      let im=fig.querySelector("img");if(!im){im=document.createElement("img");fig.prepend(im);fig.querySelectorAll(".notice").forEach(x=>x.remove())}im.alt="Foto";im.src=URL.createObjectURL(fl);msg.style.color="var(--ok)";msg.textContent="Foto cambiada ✓"}
+    catch(x){msg.style.color="var(--bad)";msg.textContent=(x&&x.message&&!x.code?x.message:dbErr(x))+(/imagen válida/.test(x&&x.message||"")?" Si es una foto de iPhone (HEIC), envíala como JPG o toma una captura de pantalla de la foto.":"")}
+    inp.value=""}));
   const fv=$("#fVal");if(fv){
-    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
+    fv.addEventListener("submit",async e=>{e.preventDefault();const bt=fv.querySelector("button[type=submit]");bt.disabled=true;try{const fx={};const ref=t.equipo+"-"+t.fecha;
+      const cambio=num($("#v_lect").value)!==(t.lectura??null)||num($("#v_gal").value)!==(t.galones??null)||int($("#v_val").value)!==(t.valor??null)||$("#v_eq").value!==t.equipo||$("#v_fecha").value!==t.fecha||$("#v_hora").value!==t.hora||$("#v_cond").value!==t.conductor;
+      let est=$("#v_est").value;if(cambio&&est===t.validacion&&(est==="Pendiente"||est==="Revisar"))est="Corregido";
+      await S.db.doc("tanqueos/"+t.id).update({...fx,editadoPor:S.email,fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:est,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Tanqueo corregido"+(est==="Corregido"?" (queda como Corregido)":""));cerrarModal()}catch(x){toast(dbErr(x));bt.disabled=false}});
     $("#v_del").onclick=()=>$("#v_conf").hidden=false;
     $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
   }

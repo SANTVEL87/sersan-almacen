@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · S</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · T</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -184,6 +184,9 @@ const centroNombre=id=>(cfg().centros.find(c=>c.id===id)||{}).nombre||id||"—";
 const esSurtidor=cid=>{const c=cfg().centros.find(x=>x.id===cid);return!!(c&&(c.fotoSurtidor!=null?c.fotoSurtidor:/uribia/i.test((c.nombre||"")+" "+c.id)))};
 const eqById=id=>S.equipos.find(e=>e.id===id);
 const eqCentro=()=>S.equipos.filter(e=>!S.centro||e.centro===S.centro);
+const usoEq=e=>e&&(e.uso==="Tanqueo"||e.uso==="Mantenimiento")?e.uso:"Ambos";
+const paraTanqueo=e=>usoEq(e)!=="Mantenimiento";const paraMant=e=>usoEq(e)!=="Tanqueo";
+const USO_TXT={Ambos:"Tanqueo y mantenimiento",Tanqueo:"Solo tanqueo",Mantenimiento:"Solo mantenimiento"};
 const tanqCentro=()=>S.tanqueos.filter(t=>!S.centro||t.centro===S.centro);
 const key=t=>(t.fecha||"")+"T"+(t.hora||"00:00");
 function derivar(){
@@ -332,7 +335,7 @@ function vTanqueo(){
   <div class="form">
     <div class="full calc" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))"><div><span>Fecha</span><b id="t_now_f">${fmtFecha(today())}</b></div><div><span>Hora</span><b id="t_now_h">${nowHM()}</b></div><div style="grid-column:span 2"><span>Se registran solas al guardar y no se pueden cambiar.</span></div></div>
     ${S.rol==="conductor"?`<label class="f">Conductor / operador<select id="t_cond" disabled><option>${esc(S.nombre)}</option></select></label>`:`<label class="f">Conductor / operador<select id="t_cond" data-keep required>${condOptions()}</select></label>`}
-    <label class="f">Placa o equipo<select id="t_eq" data-keep required ${sol&&sol.estado==="Autorizada"?"disabled":""}>${eqOptions(()=>true)}</select><span class="h" id="t_solhint"></span></label>
+    <label class="f">Placa o equipo<select id="t_eq" data-keep required ${sol&&sol.estado==="Autorizada"?"disabled":""}>${eqOptions(paraTanqueo)}</select><span class="h" id="t_solhint"></span></label>
     <label class="f">Combustible<select id="t_comb" data-keep>${Object.keys(cfg().precios).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
     <label class="f" id="t_lect_w"><span id="t_lbl_lect">Kilometraje</span><input id="t_lect" data-keep inputmode="decimal" placeholder="Ej. 61827" required><span class="h" id="t_hint_lect"></span></label>
     <label class="chk full" id="t_solo_wrap" hidden><input type="checkbox" id="t_solo" data-keep> Solo reporto la lectura del horómetro (no hubo tanqueo)</label>
@@ -433,7 +436,7 @@ function vSolicitudesAdmin(){
   const conds=cfg().conductores.filter(c=>c.email&&(!S.centro||!c.centro||c.centro===S.centro));
   return`<div class="section" style="margin-bottom:22px"><div class="hd"><h2>Habilitar tanqueo</h2>${reqSol()?"":`<span class="pill p-mut">No obligatorio (Ajustes)</span>`}</div>
   <form id="fSolAdm" class="card section" novalidate><p class="muted small" style="margin:0">Cuando un conductor te pida tanquear (por WhatsApp o en la oficina), abre aquí el proceso. Al conductor se le activa el formulario y el proceso se cierra cuando registre el tanqueo.</p><div class="form">
-   <label class="f">Placa o equipo<select id="o_eq" data-keep>${eqOptions(()=>true)}</select></label>
+   <label class="f">Placa o equipo<select id="o_eq" data-keep>${eqOptions(paraTanqueo)}</select></label>
    <label class="f">Conductor / operador<select id="o_cond" data-keep><option value="">Selecciona…</option>${conds.map(c=>`<option value="${esc(c.email)}">${esc(c.nombre)}</option>`).join("")}</select>${conds.length?"":`<span class="h">No hay conductores con correo. Agrégalos en Ajustes.</span>`}</label>
    <label class="f">Galones máximos (opcional)<input id="o_gal" data-keep inputmode="decimal" placeholder="Ej. 15"></label>
    <label class="f">Nota (opcional)<input id="o_nota" data-keep placeholder="Ej. tanquear en la estación de la salida"></label></div>
@@ -525,7 +528,7 @@ function abrirTanqueo(id){
   ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validar o corregir (administrador)</h3>${t.editado?`<p class="small muted" style="margin:0">Última corrección: ${esc(fechaHora(t.editado))}${t.editadoPor?" por "+esc(t.editadoPor):""}</p>`:""}
    <div class="form"><label class="f">Estado<select id="v_est">${ESTADOS.map(e=>`<option ${e===t.validacion?"selected":""}>${e}</option>`).join("")}</select></label>
    <label class="f">Fecha<input type="date" id="v_fecha" value="${esc(t.fecha)}"></label><label class="f">Hora<input type="time" id="v_hora" value="${esc(t.hora)}"></label>
-   <label class="f">Placa o equipo<select id="v_eq">${S.equipos.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===t.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
+   <label class="f">Placa o equipo<select id="v_eq">${S.equipos.filter(e=>paraTanqueo(e)||e.id===t.equipo).sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===t.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
    <label class="f">Conductor<select id="v_cond">${[...new Set([t.conductor,...cfg().conductores.map(c=>c.nombre)].filter(Boolean))].map(c=>`<option ${c===t.conductor?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
    <label class="f">Combustible<select id="v_comb"><option value="">—</option>${Object.keys(cfg().precios).map(c=>`<option ${c===t.combustible?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
    <label class="f">${h?"Horómetro":"Kilometraje"}<input id="v_lect" inputmode="decimal" value="${t.lectura??""}"></label>
@@ -595,7 +598,7 @@ function chartRend(list,h){
   </svg><p class="small muted" style="margin:4px 8px">${h?"Galones por hora":"Km por galón"} en cada tanqueo (últimos ${pts.length}). Los puntos rojos están más de 20 % ${h?"por encima":"por debajo"} del promedio.</p></div>`;
 }
 function vFicha(){
-  const eqs=eqCentro().filter(e=>tanqCentro().some(t=>t.equipo===e.id)||e.activo!==false).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
+  const eqs=eqCentro().filter(e=>tanqCentro().some(t=>t.equipo===e.id)||(e.activo!==false&&paraTanqueo(e))).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
   let sel=ls.get("fichaEq")||"";if(sel&&!eqs.some(e=>e.id===sel))sel="";
   const g={};eqs.forEach(e=>(g[e.tipo]=g[e.tipo]||[]).push(e));
   const selHtml=`<label class="f" style="flex:1 1 240px;max-width:340px">Vehículo o equipo<select id="fFicha"><option value="">Resumen de todos</option>${Object.entries(g).map(([t,l])=>`<optgroup label="${esc(t)}">${l.map(e=>`<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.id)}${e.nombre?" · "+esc(e.nombre):""}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
@@ -705,11 +708,11 @@ function vMantRoute(r){
   return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,r==="mant-resumen"||r==="mant-docs"?r:"mantenimiento")+(r==="mant-resumen"?vResumenMant():r==="mant-docs"?vDocs():vEquiposMant());
 }
 function vEquiposMant(){
-  const eqs=eqCentro().filter(e=>e.activo!==false);const ord={"VENCIDO":0,"PRÓXIMO":1,"OK":2,"Sin datos":3};
+  const eqs=eqCentro().filter(e=>e.activo!==false&&paraMant(e));const ord={"VENCIDO":0,"PRÓXIMO":1,"OK":2,"Sin datos":3};
   const info=eqs.map(e=>{const pl=S.planes.filter(p=>p.equipo===e.id).map(p=>({p,s:estadoPlan(p)})).sort((a,b)=>ord[a.s.estado]-ord[b.s.estado]);const fa=S.mant.filter(m=>m.equipo===e.id&&m.tipo==="Correctivo"&&m.estado!=="Resuelta").length;const pe=S.pend.filter(x=>x.equipo===e.id&&x.estado!=="Hecho").length;const ul=S.mant.filter(m=>m.equipo===e.id).map(m=>m.fecha).sort().pop();return{e,pl,fa,pe,ul,k:(pl[0]?ord[pl[0].s.estado]:4)*10-(fa?5:0)-(pe?1:0)}}).sort((a,b)=>a.k-b.k||a.e.tipo.localeCompare(b.e.tipo)||a.e.id.localeCompare(b.e.id));
   if(!info.length)return`<div class="notice">No hay equipos en este centro. Agrégalos en Ajustes.</div>`;
   return`<p class="muted" style="margin:0 0 10px">Toca un equipo para ver y registrar sus preventivos, correctivos, pendientes y planes.</p><div class="alerts">${info.map(({e,pl,fa,pe,ul})=>{const x=pl[0];return`<div class="alert click" data-hv="${esc(e.id)}" tabindex="0" role="button" style="cursor:pointer" aria-label="Abrir ${esc(e.id)}">
-   <div class="row"><span class="eq">${esc(e.id)}</span><span class="small muted">${esc(e.tipo)}</span><span class="spacer"></span>${x?`<span class="pill ${x.s.cls}">${esc(x.s.estado)}</span>`:""}</div>
+   <div class="row"><span class="eq">${esc(e.id)}</span><span class="small muted">${esc(e.nombre||e.tipo)}${e.grupoTanqueo?" · tanquea en "+esc(e.grupoTanqueo):""}</span><span class="spacer"></span>${x?`<span class="pill ${x.s.cls}">${esc(x.s.estado)}</span>`:""}</div>
    ${x?`<div class="bar"><i class="${x.s.estado==="VENCIDO"?"bad":x.s.estado==="PRÓXIMO"?"warn":""}" style="width:${x.s.pct!=null?Math.min(100,Math.max(0,x.s.pct*100)).toFixed(0):0}%"></i></div><div class="small">${esc(x.p.actividad)}: ${x.s.usado!=null?(x.s.rest>=0?`faltan <b>${nf(x.s.rest,uDec(x.p))}${uTxt(x.p)}</b>`:`<b style="color:var(--bad)">pasado por ${nf(-x.s.rest,uDec(x.p))}${uTxt(x.p)}</b>`):"falta la lectura"}</div>`:`<div class="small muted">Sin plan de cambio de aceite</div>`}
    <div class="flags">${fa?`<span class="pill p-bad">${fa} falla${fa>1?"s":""} abierta${fa>1?"s":""}</span>`:""}${pe?`<span class="pill p-warn">${pe} pendiente${pe>1?"s":""}</span>`:""}<span class="small muted">${ul?"Último mantenimiento "+fmtFecha(ul):"Sin mantenimientos registrados"}</span></div></div>`}).join("")}</div>`;
 }
@@ -1035,7 +1038,7 @@ function docEstado(d){const n=diasA(d&&d.vence);if(n==null)return{estado:"Sin fe
 const docsReg=()=>S.docs.filter(d=>d.tipo!=="__ficha");
 const fichaDe=id=>S.docs.find(d=>d.tipo==="__ficha"&&d.equipo===id)||null;
 function docsActuales(eqId){const m={};docsReg().filter(d=>d.equipo===eqId).forEach(d=>{const k=docKey(d);if(!m[k]||(d.vence||"")>(m[k].vence||""))m[k]=d});return m}
-function alertasDocs(){const out=[];eqCentro().filter(e=>e.activo!==false).forEach(e=>Object.values(docsActuales(e.id)).forEach(d=>{const s=docEstado(d);if(s.estado==="VENCIDO"||s.estado==="POR VENCER")out.push({e,d,s})}));return out.sort((a,b)=>a.s.dias-b.s.dias)}
+function alertasDocs(){const out=[];eqCentro().filter(e=>e.activo!==false&&paraMant(e)).forEach(e=>Object.values(docsActuales(e.id)).forEach(d=>{const s=docEstado(d);if(s.estado==="VENCIDO"||s.estado==="POR VENCER")out.push({e,d,s})}));return out.sort((a,b)=>a.s.dias-b.s.dias)}
 const diasTxt=n=>n==null?"":n<0?"vencido hace "+(-n)+" día"+(n===-1?"":"s"):n===0?"vence hoy":"faltan "+n+" día"+(n===1?"":"s");
 function celdaDoc(d){if(!d)return`<span class="muted">—</span>`;const s=docEstado(d);return`<span class="pill ${s.cls}" title="${esc(docNombre(d))}">${fmtFecha(d.vence)}</span><div class="small muted">${esc(diasTxt(s.dias))}</div>`}
 function vSeguimientoDocs(){
@@ -1050,7 +1053,7 @@ function vDocs(){
   const f=S.df||(S.df={});const l=docsReg().filter(d=>{const e=eqById(d.equipo);return(!S.centro||!e||e.centro===S.centro)&&(!f.eq||d.equipo===f.eq)}).sort((a,b)=>(b.creado||"").localeCompare(a.creado||""));
   const pre=ls.get("docEq")||"";
   return`<form id="fDoc" class="card section" novalidate><h3>Registrar documento o renovación</h3><p class="small muted" style="margin:0">Cada vez que renueves un SOAT, póliza, revisión o tarjeta, regístralo aquí. El seguimiento toma siempre la fecha de vencimiento más reciente.</p><div class="form">
-   <label class="f">Placa o equipo<select id="d_eq" data-keep>${eqOptions(()=>true,pre)}</select></label>
+   <label class="f">Placa o equipo<select id="d_eq" data-keep>${eqOptions(paraMant,pre)}</select></label>
    <label class="f">Documento<select id="d_tipo" data-keep>${DOC_TIPOS.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><span class="h" id="d_hint"></span></label>
    <label class="f" id="d_nom_w" hidden>Nombre del documento<input id="d_nom" data-keep placeholder="Ej. Certificado de gases"></label>
    <label class="f">Número<input id="d_num" data-keep placeholder="N.º de póliza, certificado o tarjeta"></label>
@@ -1088,7 +1091,7 @@ function abrirDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const s=doc
   ${d.obs?`<p>${esc(d.obs)}</p>`:""}
   ${d.soporte?(d.soporte.tipo==="pdf"?`<p><button class="btn" id="bPdf" type="button">Abrir PDF (${esc(d.soporte.nombre||"documento.pdf")})</button></p>`:`<div class="pics"><figure><img id="im1" alt="Soporte"></figure></div>`):`<p class="muted small">Sin soporte adjunto.</p>`}
   ${S.canEdit?`<form id="fDocE" class="section" style="border-top:1px solid var(--line);padding-top:14px" novalidate><h3>Corregir documento</h3><div class="form">
-   <label class="f">Placa o equipo<select id="de_eq">${S.equipos.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===d.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
+   <label class="f">Placa o equipo<select id="de_eq">${S.equipos.filter(e=>paraMant(e)||e.id===d.equipo).sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===d.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
    <label class="f">Documento<select id="de_tipo">${DOC_TIPOS.map(([k,t])=>`<option value="${k}" ${k===d.tipo?"selected":""}>${t}</option>`).join("")}</select></label>
    <label class="f">Nombre (si es otro)<input id="de_nom" value="${esc(d.nombre||"")}"></label>
    <label class="f">Número<input id="de_num" value="${esc(d.numero||"")}"></label><label class="f">Entidad<input id="de_ent" value="${esc(d.entidad||"")}"></label>
@@ -1116,7 +1119,7 @@ function bindFichaDocs(id){document.querySelectorAll("[data-dopen]").forEach(b=>
   const f=$("#fFicha");if(!f)return;f.addEventListener("submit",async ev=>{ev.preventDefault();const d={tipo:"__ficha",equipo:id};FICHA_CAMPOS.forEach(([k])=>{d[k]=$("#fi_"+k).value.trim()});
     try{await S.db.collection("documentos").doc("ficha_"+id.replace(/[^A-Za-z0-9_-]/g,"_")).set({...d,actualizado:new Date().toISOString(),actualizadoPor:S.email});toast("Datos del vehículo guardados")}catch(x){toast(dbErr(x))}});}
 /* Excel de documentos */
-async function exportarDocs(){try{const X=await cargarXLSX();const eqs=eqCentro().sort((a,b)=>a.id.localeCompare(b.id));
+async function exportarDocs(){try{const X=await cargarXLSX();const eqs=eqCentro().filter(paraMant).sort((a,b)=>a.id.localeCompare(b.id));
   const h1=eqs.map(e=>{const fi=fichaDe(e.id)||{},a=docsActuales(e.id);const r={"Placa / código":e.id,"Tipo":e.tipo,"Servicio":fi.clase||"","Marca":fi.marca||"","Línea":fi.linea||"","Modelo":fi.modelo||"","Color":fi.color||"","VIN":fi.vin||"","Motor":fi.motor||"","Licencia de tránsito":fi.licencia||"","Propietario":fi.propietario||"","Cédula / NIT":fi.propDoc||"","Empresa afiliada":fi.afiliada||""};
     DOC_MATRIZ.forEach(k=>{const n=DOC_TIPOS.find(x=>x[0]===k)[1];const d=a[k];const s=docEstado(d);r[n+" vence"]=d?fmtFecha(d.vence):"";r[n+" días"]=d?s.dias:"";r[n+" estado"]=d?s.estado:""});return r});
   const h2=docsReg().filter(d=>eqs.some(e=>e.id===d.equipo)).sort((a,b)=>(a.equipo+a.tipo+(a.vence||"")).localeCompare(b.equipo+b.tipo+(b.vence||""))).map(d=>({"Equipo":d.equipo,"Documento":docNombre(d),"Número":d.numero||"","Entidad":d.entidad||"","Expedición":d.expedicion?fmtFecha(d.expedicion):"","Vence":fmtFecha(d.vence),"Estado":docsActuales(d.equipo)[docKey(d)]===d?docEstado(d).estado:"Reemplazado","Valor (COP)":d.valor||"","Soporte":d.soporte?(d.soporte.tipo==="pdf"?"PDF":"Foto"):"No","Observaciones":d.obs||""}));
@@ -1136,6 +1139,7 @@ async function importarDocs(file){const j=JSON.parse(await file.text());const fs
 async function renombrarEquipo(oldId,newId){const fs=FAPP.firestore();const e=eqById(oldId);if(!e)throw new Error("No existe "+oldId);if(eqById(newId))throw new Error(newId+" ya existe");
   const ops=[];const nd=newId.replace(/ /g,"_");const {id,_doc,...data}=e;
   ops.push(["set",fs.collection(P+"equipos").doc(nd),{...data,codigo:newId}]);
+  S.equipos.filter(x=>x.grupoTanqueo===oldId).forEach(x=>ops.push(["update",fs.collection(P+"equipos").doc(x._doc),{grupoTanqueo:newId}]));
   for(const c of ["tanqueos","mantenimientos","planes","pendientes","solicitudes","documentos"]){const q=await fs.collection(P+c).where("equipo","==",oldId).get();q.docs.forEach(d=>ops.push(["update",d.ref,{equipo:newId}]))}
   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,r,v])=>k==="set"?b.set(r,v):b.update(r,v));await b.commit()}
   await fs.collection(P+"equipos").doc(e._doc).delete();return ops.length-1}
@@ -1145,6 +1149,7 @@ function registrosDe(id){return S.tanqueos.filter(x=>x.equipo===id).length+S.man
 async function eliminarEquipo(docId,modo,destino){const fs=FAPP.firestore();const e=S.equipos.find(x=>x._doc===docId);if(!e)throw new Error("No se encontró el equipo");
   const dup=S.equipos.filter(x=>x.id===e.id).length>1;const ops=[];
   if(!dup&&modo!=="solo"){for(const c of COLS_EQ){const q=await fs.collection(P+c).where("equipo","==",e.id).get();q.docs.forEach(d=>ops.push(modo==="pasar"?["update",d.ref,{equipo:destino}]:["delete",d.ref]))}}
+  if(!dup)S.equipos.filter(x=>x.grupoTanqueo===e.id&&x._doc!==docId).forEach(x=>ops.push(["update",fs.collection(P+"equipos").doc(x._doc),{grupoTanqueo:modo==="pasar"?destino:null}]));
   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,r,v])=>k==="update"?b.update(r,v):b.delete(r));await b.commit()}
   await fs.collection(P+"equipos").doc(docId).delete();return{n:ops.length,dup}}
 function abrirEliminarEq(docId){const e=S.equipos.find(x=>x._doc===docId);if(!e)return;const dup=S.equipos.filter(x=>x.id===e.id).length>1;const n=dup?0:registrosDe(e.id);
@@ -1167,6 +1172,8 @@ function abrirEliminarEq(docId){const e=S.equipos.find(x=>x._doc===docId);if(!e)
 function vAjustes(){
   if(!S.canEdit)return`<div class="notice">Solo el administrador puede cambiar los ajustes.</div>`;
   const c=cfg();const es=[...S.equipos].sort((a,b)=>a.centro.localeCompare(b.centro)||a.tipo.localeCompare(b.tipo)||a.id.localeCompare(b.id));
+  const uf=ls.get("ajEqUso")||"";const esF=es.filter(e=>!uf||(uf==="Tanqueo"?paraTanqueo(e):uf==="Mantenimiento"?paraMant(e):usoEq(e)===uf));
+  const grupos=es.filter(e=>usoEq(e)==="Tanqueo");
   return`<h1>Ajustes</h1><p class="muted">Lo que cambies aquí aplica para todos los conductores.</p>
   ${!S.tanqueos.length&&!S.equipos.length?`<div class="notice warn row" style="margin-top:10px"><span>La base está vacía. Carga los equipos, conductores, planes y tanqueos de noviembre de la versión de prueba.</span><label class="btn primary">Cargar datos iniciales (archivo datos-iniciales.json)<input type="file" id="bSeed" accept=".json,application/json" hidden></label></div>`:""}
   <div class="grid g2" style="margin-top:14px">
@@ -1193,11 +1200,14 @@ function vAjustes(){
    <label class="f">Medidor<select id="e_med" data-keep><option>Km</option><option>Horas</option><option>N/A</option></select></label>
    <label class="f">Combustible<select id="e_comb" data-keep><option value="">—</option>${Object.keys(c.precios).map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
    <label class="f">Centro<select id="e_centro" data-keep>${c.centros.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}</select></label>
-   <label class="f">Conductor habitual<select id="e_cond" data-keep><option value="">—</option>${c.conductores.map(x=>`<option>${esc(x.nombre)}</option>`).join("")}</select></label></div>
+   <label class="f">Conductor habitual<select id="e_cond" data-keep><option value="">—</option>${c.conductores.map(x=>`<option>${esc(x.nombre)}</option>`).join("")}</select></label>
+   <label class="f">Se usa para<select id="e_uso" data-keep><option value="Ambos">Tanqueo y mantenimiento (vehículos y máquinas)</option><option value="Tanqueo">Solo tanqueo (grupo de equipos menores)</option><option value="Mantenimiento">Solo mantenimiento (equipo con código interno)</option></select></label>
+   <label class="f" id="e_grp_l">Grupo de tanqueo al que pertenece<select id="e_grp" data-keep><option value="">—</option>${grupos.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select><span class="h">Solo para equipos de mantenimiento que tanquean dentro de un grupo.</span></label></div>
    <div id="e_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar equipo</button></div>
-   <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th><th></th></tr></thead><tbody>
-   ${es.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td><td><button type="button" class="btn sm danger" data-deleq="${esc(e._doc)}">Eliminar</button></td></tr>`).join("")}</tbody></table></div>
-   <p class="small muted" style="margin:0">Para corregir un equipo, escribe el mismo código y guarda de nuevo.</p></form>
+   <div class="row" style="margin-top:10px"><label class="f" style="flex:0 1 260px">Mostrar<select id="eqUsoF"><option value="">Todos los equipos (${es.length})</option><option value="Tanqueo" ${uf==="Tanqueo"?"selected":""}>Los que aparecen en tanqueo (${es.filter(paraTanqueo).length})</option><option value="Mantenimiento" ${uf==="Mantenimiento"?"selected":""}>Los que aparecen en mantenimiento (${es.filter(paraMant).length})</option></select></label></div>
+   <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Se usa para</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th><th></th></tr></thead><tbody>
+   ${esF.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td><span class="pill ${usoEq(e)==="Ambos"?"p-mut":usoEq(e)==="Tanqueo"?"p-warn":"p-ok"}" style="white-space:nowrap">${USO_TXT[usoEq(e)]}</span>${e.grupoTanqueo?`<div class="small muted">Tanquea en ${esc(e.grupoTanqueo)}</div>`:""}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td><td style="white-space:nowrap"><button type="button" class="btn sm" data-editeq="${esc(e._doc)}">Editar</button> <button type="button" class="btn sm danger" data-deleq="${esc(e._doc)}">Eliminar</button></td></tr>`).join("")}</tbody></table></div>
+   <p class="small muted" style="margin:0">Para cambiar un equipo toca <b>Editar</b>, ajusta los datos arriba y guarda. Los equipos de <b>solo tanqueo</b> no salen en mantenimiento ni en documentos; los de <b>solo mantenimiento</b> no salen al registrar tanqueos.</p></form>
   <form class="card section" id="fRen" style="margin-top:14px" novalidate><h3>Corregir placa o código</h3><p class="small muted" style="margin:0">Cambia la placa de un equipo y pasa a la nueva todo su historial: tanqueos, mantenimientos, planes, pendientes, procesos de tanqueo y documentos.</p>
    <div class="row"><select id="rn_old" style="flex:1 1 160px"><option value="">Equipo…</option>${es.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select><input id="rn_new" placeholder="Placa correcta" style="flex:1 1 140px"><button class="btn" type="submit" id="rn_btn">Cambiar</button></div></form>`;
 }
@@ -1212,6 +1222,12 @@ function bindAjustes(){
   $("#fCond").addEventListener("submit",e=>{e.preventDefault();const n=$("#a_cond").value.trim();const m=$("#a_cmail").value.trim().toLowerCase();if(!n)return;const l=cfg().conductores.filter(c=>c.nombre!==n);l.push({nombre:n,email:m||null,centro:$("#a_cond_c").value});$("#a_cond").value="";$("#a_cmail").value="";saveCfg({conductores:l})});
   bindCertAjustes();
   document.querySelectorAll("[data-deleq]").forEach(b=>b.onclick=()=>abrirEliminarEq(b.dataset.deleq));
+  const uF=$("#eqUsoF");if(uF)uF.onchange=()=>{ls.set("ajEqUso",uF.value);render()};
+  const syncGrp=()=>{$("#e_grp_l").style.display=$("#e_uso").value==="Mantenimiento"?"":"none"};if($("#e_uso")){$("#e_uso").onchange=syncGrp;syncGrp()}
+  document.querySelectorAll("[data-editeq]").forEach(b=>b.onclick=()=>{const e=S.equipos.find(x=>x._doc===b.dataset.editeq);if(!e)return;
+    const setv=(sel,v)=>{const el=$(sel);if(!el)return;if(el.tagName==="SELECT"&&v&&![...el.options].some(o=>(o.value||o.text)===v))el.add(new Option(v,v));el.value=v??""};
+    setv("#e_id",e.id);setv("#e_nom",e.nombre||"");setv("#e_tipo",e.tipo);setv("#e_med",e.medidor);setv("#e_comb",e.combustible||"");setv("#e_centro",e.centro);setv("#e_cond",e.conductor||"");setv("#e_uso",usoEq(e));setv("#e_grp",e.grupoTanqueo||"");syncGrp();
+    $("#fEqN").scrollIntoView({behavior:"smooth",block:"start"});$("#e_nom").focus();toast("Editando "+e.id+": cambia lo que necesites y toca Guardar equipo")});
   const fr=$("#fRen");if(fr)fr.addEventListener("submit",async ev=>{ev.preventDefault();const o=$("#rn_old").value,n=$("#rn_new").value.trim().toUpperCase().replace(/\s+/g," ");const b=$("#rn_btn");
     if(!o||!n||!/^[A-Z0-9 ._-]+$/.test(n))return toast("Escoge el equipo y escribe la placa correcta");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Cambiar "+o+" → "+n+"?";return}
     b.disabled=true;try{const k=await renombrarEquipo(o,n);if(ls.get("hvEq")===o)ls.set("hvEq",n);toast(o+" ahora es "+n+" ("+k+" registros actualizados)")}catch(x){toast(x.message&&!x.code?x.message:dbErr(x))}finally{b.disabled=false;b.dataset.c="";b.textContent="Cambiar"}});
@@ -1223,7 +1239,7 @@ function bindAjustes(){
   $("#e_id").addEventListener("change",()=>{const e=eqById($("#e_id").value.trim().toUpperCase());if(e){$("#e_nom").value=e.nombre||"";$("#e_tipo").value=e.tipo;$("#e_med").value=e.medidor;$("#e_comb").value=e.combustible||"";$("#e_centro").value=e.centro;$("#e_cond").value=e.conductor||""}});
   $("#fEqN").addEventListener("submit",async e=>{e.preventDefault();const id=$("#e_id").value.trim().toUpperCase().replace(/\s+/g," ");const err=$("#e_err");err.hidden=true;
     if(!id||!/^[A-Z0-9 ._-]+$/.test(id)){err.textContent="Escribe la placa o código (letras, números, espacios o guiones).";err.hidden=false;return}
-    try{await S.db.collection("equipos").doc(id.replace(/ /g,"_")).set({codigo:id,nombre:$("#e_nom").value.trim(),tipo:$("#e_tipo").value,medidor:$("#e_med").value,combustible:$("#e_comb").value||null,centro:$("#e_centro").value,conductor:$("#e_cond").value||null,activo:true});toast("Equipo guardado");["#e_id","#e_nom"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
+    try{await S.db.collection("equipos").doc(id.replace(/ /g,"_")).set({codigo:id,nombre:$("#e_nom").value.trim(),tipo:$("#e_tipo").value,medidor:$("#e_med").value,combustible:$("#e_comb").value||null,centro:$("#e_centro").value,conductor:$("#e_cond").value||null,uso:$("#e_uso").value,grupoTanqueo:$("#e_uso").value==="Mantenimiento"&&$("#e_grp").value||null,activo:(eqById(id)||{}).activo!==false});toast("Equipo guardado");["#e_id","#e_nom"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
   document.querySelectorAll("[data-act]").forEach(cb=>cb.addEventListener("change",async()=>{const e=eqById(cb.dataset.act);try{await S.db.doc("equipos/"+e._doc).update({activo:cb.checked})}catch(x){toast(dbErr(x))}}));
 }
 

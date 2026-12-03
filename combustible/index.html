@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · N</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · O</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -525,6 +525,9 @@ function abrirTanqueo(id){
   ${S.canEdit?`<form id="fVal" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Validación (administrador)</h3>
    <div class="form"><label class="f">Estado<select id="v_est">${ESTADOS.map(e=>`<option ${e===t.validacion?"selected":""}>${e}</option>`).join("")}</select></label>
    <label class="f">Fecha<input type="date" id="v_fecha" value="${esc(t.fecha)}"></label><label class="f">Hora<input type="time" id="v_hora" value="${esc(t.hora)}"></label>
+   <label class="f">Placa o equipo<select id="v_eq">${S.equipos.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===t.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
+   <label class="f">Conductor<select id="v_cond">${[...new Set([t.conductor,...cfg().conductores.map(c=>c.nombre)].filter(Boolean))].map(c=>`<option ${c===t.conductor?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+   <label class="f">Combustible<select id="v_comb"><option value="">—</option>${Object.keys(cfg().precios).map(c=>`<option ${c===t.combustible?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
    <label class="f">${h?"Horómetro":"Kilometraje"}<input id="v_lect" inputmode="decimal" value="${t.lectura??""}"></label>
    <label class="f">Galones<input id="v_gal" inputmode="decimal" value="${t.galones??""}"></label>
    <label class="f">Valor (COP)<input id="v_val" inputmode="numeric" value="${t.valor??""}"></label>
@@ -535,7 +538,7 @@ function abrirTanqueo(id){
   cargarFoto(t.fotoLectura,$("#im1"));if($("#im2"))cargarFoto(t.fotoFactura,$("#im2"));if($("#im3")&&t.fotoSurtidor)cargarFoto(t.fotoSurtidor,$("#im3"));
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
   const fv=$("#fVal");if(fv){
-    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
+    fv.addEventListener("submit",async e=>{e.preventDefault();try{await S.db.doc("tanqueos/"+t.id).update({fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:$("#v_est").value,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Cambios guardados");cerrarModal()}catch(x){toast(dbErr(x))}});
     $("#v_del").onclick=()=>$("#v_conf").hidden=false;
     $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
   }
@@ -905,6 +908,9 @@ function abrirMant(id){const m=S.mant.find(x=>x.id===id);if(!m)return;const c=m.
   ${S.canWrite?`<form id="fUpd" class="section" style="border-top:1px solid var(--line);padding-top:14px"><h3>Editar ${c?"reparación":"mantenimiento"}</h3><div class="form">
    ${c?`<label class="f">Subsistema<select id="u_sub"><option value="">—</option>${SUBSIS.map(x=>`<option ${x===m.subsistema?"selected":""}>${x}</option>`).join("")}</select></label>`:""}
    ${c?`<label class="f">Estado<select id="u_est">${EST_FALLA.map(x=>`<option ${x===m.estado?"selected":""}>${x}</option>`).join("")}</select></label>`:""}
+   <label class="f">Fecha<input type="date" id="u_fecha" value="${esc(m.fecha)}"></label>
+   <label class="f">Lectura (${m.medidor==="Horas"?"horas":"km"})<input id="u_lect" inputmode="decimal" value="${m.lectura??""}"></label>
+   ${c?`<label class="f full">Falla<textarea id="u_falla">${esc(m.falla)}</textarea></label>`:`<label class="f">Frecuencia: cada<input id="u_frec" inputmode="decimal" value="${m.frecuencia??""}"></label><label class="f">Unidad<select id="u_funi">${["Km","Horas","Días","Meses"].map(u=>`<option ${u===(m.frecUnidad||"Km")?"selected":""}>${u}</option>`).join("")}</select></label>`}
    <label class="f">Taller<input id="u_taller" value="${esc(m.taller)}"></label><label class="f">N.º de factura<input id="u_fact" value="${esc(m.factura)}"></label>
    <label class="f full">${c?"Reparación realizada":"Trabajo realizado"}<textarea id="u_desc">${esc(m.descripcion)}</textarea></label>
    ${itemsEditor("u")}${soporteInput("u")}</div><div id="u_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit" id="u_btn">Guardar cambios</button></div></form>`:""}
@@ -912,7 +918,7 @@ function abrirMant(id){const m=S.mant.find(x=>x.id===id);if(!m)return;const c=m.
   if(m.foto&&m.foto.tipo!=="pdf")cargarFoto(m.foto,$("#im1"));if($("#bPdf"))$("#bPdf").onclick=()=>abrirSoporte(m.foto);
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
   const fu=$("#fUpd");if(fu){const getItems=bindItems("u",m.items,m.servicio);bindSoporte("u");
-    fu.addEventListener("submit",async e=>{e.preventDefault();const btn=$("#u_btn");btn.disabled=true;try{const fl=$("#u_f").files[0];const up={taller:$("#u_taller").value.trim(),factura:$("#u_fact").value.trim(),descripcion:$("#u_desc").value.trim(),...getItems()};if(c){up.estado=$("#u_est").value;up.subsistema=$("#u_sub").value||null}if(fl)up.foto=await subirSoporte(fl,"mant-"+m.equipo);
+    fu.addEventListener("submit",async e=>{e.preventDefault();const btn=$("#u_btn");btn.disabled=true;try{const fl=$("#u_f").files[0];const up={taller:$("#u_taller").value.trim(),factura:$("#u_fact").value.trim(),descripcion:$("#u_desc").value.trim(),...getItems()};up.fecha=$("#u_fecha").value||m.fecha;up.lectura=num($("#u_lect").value);if(c){up.estado=$("#u_est").value;up.subsistema=$("#u_sub").value||null;up.falla=$("#u_falla").value.trim()}else{up.frecuencia=num($("#u_frec").value);up.frecUnidad=$("#u_funi").value;Object.assign(up,{proximoLectura:null,proximoFecha:null},calcProx(up.fecha,up.lectura,up.frecuencia,up.frecUnidad))}up.editado=new Date().toISOString();up.editadoPor=S.email;if(fl)up.foto=await subirSoporte(fl,"mant-"+m.equipo);
       await S.db.doc("mantenimientos/"+m.id).update(up);toast("Guardado");cerrarModal()}catch(x){const er=$("#u_err");er.textContent=x&&x.message&&!x.code?x.message:dbErr(x);er.hidden=false;btn.disabled=false}})}
   if($("#md")){$("#md").onclick=()=>$("#mdc").hidden=false;$("#md2").onclick=async()=>{try{await S.db.doc("mantenimientos/"+m.id).delete();toast("Borrado");cerrarModal()}catch(x){toast(dbErr(x))}}}
 }
@@ -937,7 +943,7 @@ const PRIOS=["Alta","Media","Baja"];
 const prioPill=p=>`<span class="pill ${p==="Alta"?"p-bad":p==="Media"?"p-warn":"p-mut"}">${esc(p||"Media")}</span>`;
 function tablaPend(list,sinEq){
   if(!list.length)return`<div class="notice">No hay trabajos pendientes.</div>`;
-  return`<div class="tbl"><table><thead><tr><th>Reportado</th>${sinEq?"":"<th>Equipo</th>"}<th>Trabajo pendiente</th><th>Prioridad</th><th>Estado</th>${S.canWrite?"<th></th>":""}</tr></thead><tbody>${list.map(x=>`<tr><td>${fmtFecha(x.fecha)}</td>${sinEq?"":`<td><b>${esc(x.equipo)}</b></td>`}<td style="white-space:normal;min-width:220px">${esc(x.descripcion)}${x.notas?`<div class="small muted">${esc(x.notas)}</div>`:""}</td><td>${prioPill(x.prioridad)}</td><td>${x.estado==="Hecho"?`<span class="pill p-ok">Hecho ${fmtFecha(x.fechaCierre)}</span>`:`<span class="pill p-warn">Pendiente</span>`}</td>${S.canWrite?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${x.estado!=="Hecho"?`<button class="btn sm" data-penddone="${esc(x.id)}" type="button">Marcar hecho</button>`:""}${S.canEdit?`<button class="btn sm danger" data-penddel="${esc(x.id)}" type="button">Borrar</button>`:""}</div></td>`:""}</tr>`).join("")}</tbody></table></div>`;
+  return`<div class="tbl"><table><thead><tr><th>Reportado</th>${sinEq?"":"<th>Equipo</th>"}<th>Trabajo pendiente</th><th>Prioridad</th><th>Estado</th>${S.canWrite?"<th></th>":""}</tr></thead><tbody>${list.map(x=>`<tr><td>${fmtFecha(x.fecha)}</td>${sinEq?"":`<td><b>${esc(x.equipo)}</b></td>`}<td style="white-space:normal;min-width:220px">${esc(x.descripcion)}${x.notas?`<div class="small muted">${esc(x.notas)}</div>`:""}</td><td>${prioPill(x.prioridad)}</td><td>${x.estado==="Hecho"?`<span class="pill p-ok">Hecho ${fmtFecha(x.fechaCierre)}</span>`:`<span class="pill p-warn">Pendiente</span>`}</td>${S.canWrite?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${x.estado!=="Hecho"?`<button class="btn sm" data-penddone="${esc(x.id)}" type="button">Marcar hecho</button>`:""}<button class="btn sm ghost" data-pendedit="${esc(x.id)}" type="button">Editar</button>${S.canEdit?`<button class="btn sm danger" data-penddel="${esc(x.id)}" type="button">Borrar</button>`:""}</div></td>`:""}</tr>`).join("")}</tbody></table></div>`;
 }
 function vPendientes(eqId){
   const all=S.pend.filter(x=>x.equipo===eqId);
@@ -955,6 +961,12 @@ function vPendientes(eqId){
 }
 function bindPend(){
   document.querySelectorAll("[data-penddone]").forEach(b=>b.onclick=async()=>{try{await S.db.doc("pendientes/"+b.dataset.penddone).update({estado:"Hecho",fechaCierre:today(),cerradoPor:S.email});toast("Marcado como hecho")}catch(x){toast(dbErr(x))}});
+  document.querySelectorAll("[data-pendedit]").forEach(b=>b.onclick=()=>{const x=S.pend.find(y=>y.id===b.dataset.pendedit);if(!x)return;
+    $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><form class="modal section" id="fPe" novalidate><div class="hd"><h2>Editar pendiente · ${esc(x.equipo)}</h2><button class="btn ghost" id="mx" type="button">Cerrar</button></div><div class="form">
+     <label class="f full">Trabajo pendiente<textarea id="pe2_desc">${esc(x.descripcion)}</textarea></label><label class="f">Prioridad<select id="pe2_pr">${PRIOS.map(p=>`<option ${p===x.prioridad?"selected":""}>${p}</option>`).join("")}</select></label>
+     <label class="f">Estado<select id="pe2_est">${["Pendiente","Hecho"].map(p=>`<option ${p===x.estado?"selected":""}>${p}</option>`).join("")}</select></label><label class="f">Fecha de reporte<input type="date" id="pe2_f" value="${esc(x.fecha||"")}"></label>
+     <label class="f full">Notas<input id="pe2_not" value="${esc(x.notas||"")}"></label></div><div class="row end"><button class="btn primary" type="submit">Guardar</button></div></form></div>`;
+    $("#mx").onclick=cerrarModal;$("#fPe").addEventListener("submit",async e=>{e.preventDefault();const est=$("#pe2_est").value;try{await S.db.doc("pendientes/"+x.id).update({descripcion:$("#pe2_desc").value.trim(),prioridad:$("#pe2_pr").value,estado:est,fecha:$("#pe2_f").value||x.fecha,notas:$("#pe2_not").value.trim(),fechaCierre:est==="Hecho"?(x.fechaCierre||today()):null});toast("Pendiente corregido");cerrarModal()}catch(y){toast(dbErr(y))}})});
   document.querySelectorAll("[data-penddel]").forEach(b=>b.onclick=async()=>{if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Seguro?";return}try{await S.db.doc("pendientes/"+b.dataset.penddel).delete();toast("Borrado")}catch(x){toast(dbErr(x))}});
   const f=$("#fPend");if(!f)return;
   f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#pe_err");err.hidden=true;const d={equipo:$("#pe_eq").value,prioridad:$("#pe_pr").value,descripcion:$("#pe_desc").value.trim(),notas:$("#pe_not").value.trim(),fecha:today(),estado:"Pendiente",creadoPor:S.email};
@@ -1065,7 +1077,19 @@ function abrirDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const s=doc
   <div class="kv"><div><span>Número</span><b>${esc(d.numero||"—")}</b></div><div><span>Entidad</span><b>${esc(d.entidad||"—")}</b></div><div><span>Expedición</span><b>${fmtFecha(d.expedicion)}</b></div><div><span>Vence</span><b>${fmtFecha(d.vence)}</b></div><div><span>Valor</span><b>${d.valor?money(d.valor):"—"}</b></div><div><span>Registró</span><b class="small">${esc(d.creadoPor||"Importado del Excel")}</b></div></div>
   ${d.obs?`<p>${esc(d.obs)}</p>`:""}
   ${d.soporte?(d.soporte.tipo==="pdf"?`<p><button class="btn" id="bPdf" type="button">Abrir PDF (${esc(d.soporte.nombre||"documento.pdf")})</button></p>`:`<div class="pics"><figure><img id="im1" alt="Soporte"></figure></div>`):`<p class="muted small">Sin soporte adjunto.</p>`}
-  ${S.canEdit?`<div class="row"><button class="btn danger sm" id="md" type="button">Borrar</button><span id="mdc" hidden class="small">¿Seguro? <button class="btn danger sm" id="md2" type="button">Sí, borrar</button></span></div>`:""}</div></div>`;
+  ${S.canEdit?`<form id="fDocE" class="section" style="border-top:1px solid var(--line);padding-top:14px" novalidate><h3>Corregir documento</h3><div class="form">
+   <label class="f">Placa o equipo<select id="de_eq">${S.equipos.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(e=>`<option ${e.id===d.equipo?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
+   <label class="f">Documento<select id="de_tipo">${DOC_TIPOS.map(([k,t])=>`<option value="${k}" ${k===d.tipo?"selected":""}>${t}</option>`).join("")}</select></label>
+   <label class="f">Nombre (si es otro)<input id="de_nom" value="${esc(d.nombre||"")}"></label>
+   <label class="f">Número<input id="de_num" value="${esc(d.numero||"")}"></label><label class="f">Entidad<input id="de_ent" value="${esc(d.entidad||"")}"></label>
+   <label class="f">Expedición<input type="date" id="de_exp" value="${esc(d.expedicion||"")}"></label><label class="f">Vence<input type="date" id="de_ven" value="${esc(d.vence||"")}"></label>
+   <label class="f">Valor (COP)<input id="de_val" inputmode="numeric" value="${d.valor??""}"></label>${soporteInput("de")}
+   <label class="f full">Observaciones<input id="de_obs" value="${esc(d.obs||"")}"></label></div>
+   <div id="de_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit" id="de_btn">Guardar cambios</button></div></form>
+  <div class="row"><button class="btn danger sm" id="md" type="button">Borrar</button><span id="mdc" hidden class="small">¿Seguro? <button class="btn danger sm" id="md2" type="button">Sí, borrar</button></span></div>`:""}</div></div>`;
+  const fe=$("#fDocE");if(fe){bindSoporte("de");fe.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#de_err");err.hidden=true;const up={equipo:$("#de_eq").value,tipo:$("#de_tipo").value,nombre:$("#de_tipo").value==="OTRO"?$("#de_nom").value.trim():null,numero:$("#de_num").value.trim(),entidad:$("#de_ent").value.trim(),expedicion:$("#de_exp").value||null,vence:$("#de_ven").value||null,valor:int($("#de_val").value),obs:$("#de_obs").value.trim(),editado:new Date().toISOString(),editadoPor:S.email};
+    if(!up.vence){err.textContent="Falta la fecha de vencimiento.";err.hidden=false;return}const b=$("#de_btn");b.disabled=true;
+    try{const fl=$("#de_f").files[0];if(fl)up.soporte=await subirSoporte(fl,"doc-"+up.equipo);const e=eqById(up.equipo);if(e)up.centro=e.centro;await S.db.doc("documentos/"+d.id).update(up);toast("Documento corregido");cerrarModal()}catch(x){err.textContent=x&&x.message&&!x.code?x.message:dbErr(x);err.hidden=false;b.disabled=false}})}
   if(d.soporte&&d.soporte.tipo!=="pdf")cargarFoto(d.soporte,$("#im1"));if($("#bPdf"))$("#bPdf").onclick=()=>abrirSoporte(d.soporte);
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
   if($("#md")){$("#md").onclick=()=>$("#mdc").hidden=false;$("#md2").onclick=async()=>{try{await S.db.doc("documentos/"+d.id).delete();toast("Borrado");cerrarModal()}catch(x){toast(dbErr(x))}}}
@@ -1073,12 +1097,12 @@ function abrirDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const s=doc
 /* ficha del vehículo en la hoja de vida */
 const FICHA_CAMPOS=[["clase","Servicio (público / particular)"],["marca","Marca"],["linea","Línea"],["modelo","Modelo (año)"],["color","Color"],["vin","Número VIN / chasis"],["motor","Número de motor"],["licencia","Licencia de tránsito"],["matricula","Matrícula"],["tarjetaOp","Tarjeta de operación N.º"],["propietario","Propietario"],["propDoc","Cédula o NIT del propietario"],["propTel","Teléfono del propietario"],["afiliada","Empresa afiliada"],["afiliadaTel","Teléfono empresa afiliada"],["ingreso","Fecha de ingreso o verificación"]];
 function vFichaDocs(id){const fi=fichaDe(id)||{};const a=docsActuales(id);const ks=Object.keys(a).sort((x,y)=>DOC_MATRIZ.indexOf(x)-DOC_MATRIZ.indexOf(y));
-  return`<h3 style="margin:18px 0 8px">Documentos</h3>${S.docsErr?`<div class="notice bad">Faltan las reglas nuevas de Firebase.</div>`:ks.length?`<div class="flags">${ks.map(k=>{const d=a[k],s=docEstado(d);return`<span class="pill ${s.cls}">${esc(docNombre(d))}: ${fmtFecha(d.vence)} · ${esc(diasTxt(s.dias))}</span>`}).join("")}</div>`:`<p class="muted">Sin documentos registrados.</p>`}
+  return`<h3 style="margin:18px 0 8px">Documentos</h3>${S.docsErr?`<div class="notice bad">Faltan las reglas nuevas de Firebase.</div>`:ks.length?`<div class="flags">${ks.map(k=>{const d=a[k],s=docEstado(d);return`<button type="button" class="pill ${s.cls}" data-dopen="${esc(d.id)}" style="border:0;cursor:pointer" title="Ver o corregir">${esc(docNombre(d))}: ${fmtFecha(d.vence)} · ${esc(diasTxt(s.dias))} ✎</button>`}).join("")}</div><p class="small muted" style="margin:6px 0 0">Toca un documento para verlo o corregirlo.</p>`:`<p class="muted">Sin documentos registrados.</p>`}
   ${S.canEdit?`<p style="margin:8px 0 0"><a href="#mant-docs" data-doceq="${esc(id)}">Registrar renovación de un documento</a></p>`:""}
   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Datos del vehículo (tarjeta de propiedad)</summary>
   <form id="fFicha" class="section" novalidate style="margin-top:8px"><div class="form">${FICHA_CAMPOS.map(([k,t])=>`<label class="f">${t}<input id="fi_${k}" ${k==="ingreso"?'type="date"':""} value="${esc(fi[k]??"")}" ${S.canEdit?"":"readonly"}></label>`).join("")}</div>
   ${S.canEdit?`<div class="row end"><button class="btn primary" type="submit">Guardar datos</button></div>`:""}</form></details>`}
-function bindFichaDocs(id){document.querySelectorAll("[data-doceq]").forEach(a=>a.addEventListener("click",()=>ls.set("docEq",a.dataset.doceq)));
+function bindFichaDocs(id){document.querySelectorAll("[data-dopen]").forEach(b=>b.onclick=()=>abrirDoc(b.dataset.dopen));document.querySelectorAll("[data-doceq]").forEach(a=>a.addEventListener("click",()=>ls.set("docEq",a.dataset.doceq)));
   const f=$("#fFicha");if(!f)return;f.addEventListener("submit",async ev=>{ev.preventDefault();const d={tipo:"__ficha",equipo:id};FICHA_CAMPOS.forEach(([k])=>{d[k]=$("#fi_"+k).value.trim()});
     try{await S.db.collection("documentos").doc("ficha_"+id.replace(/[^A-Za-z0-9_-]/g,"_")).set({...d,actualizado:new Date().toISOString(),actualizadoPor:S.email});toast("Datos del vehículo guardados")}catch(x){toast(dbErr(x))}});}
 /* Excel de documentos */

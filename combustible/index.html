@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · M</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · N</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -1018,13 +1018,10 @@ const diasTxt=n=>n==null?"":n<0?"vencido hace "+(-n)+" día"+(n===-1?"":"s"):n==
 function celdaDoc(d){if(!d)return`<span class="muted">—</span>`;const s=docEstado(d);return`<span class="pill ${s.cls}" title="${esc(docNombre(d))}">${fmtFecha(d.vence)}</span><div class="small muted">${esc(diasTxt(s.dias))}</div>`}
 function vSeguimientoDocs(){
   if(S.docsErr)return`<div class="notice bad" style="margin-top:14px">No se pudieron leer los documentos: falta pegar las reglas nuevas de Firebase.</div>`;
-  const eqs=eqCentro().filter(e=>e.activo!==false&&(e.tipo!=="Equipo menor"||Object.keys(docsActuales(e.id)).length)).sort((a,b)=>b.tipo.localeCompare(a.tipo)||a.id.localeCompare(b.id));
   const al=alertasDocs();
-  return`<div class="hd" style="margin:22px 0 10px"><h2>Seguimiento de documentos</h2><a class="btn sm" href="#mant-docs" style="text-decoration:none">Registrar renovación</a></div>
-  ${al.length?`<div class="notice ${al.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:10px"><b>${al.filter(x=>x.s.estado==="VENCIDO").length} vencido(s) y ${al.filter(x=>x.s.estado==="POR VENCER").length} por vencer en los próximos ${avisoDocs()} días:</b><ul style="margin:6px 0 0;padding-left:18px">${al.map(x=>`<li><b>${esc(x.e.id)}</b> · ${esc(docNombre(x.d))}: ${fmtFecha(x.d.vence)} (${esc(diasTxt(x.s.dias))})</li>`).join("")}</ul></div>`:`<p class="notice ok" style="margin-bottom:10px">Todos los documentos registrados están vigentes.</p>`}
-  <div class="tbl"><table><thead><tr><th>Equipo</th>${DOC_MATRIZ.map(k=>`<th>${esc(DOC_TIPOS.find(x=>x[0]===k)[1])}</th>`).join("")}<th>Otros</th></tr></thead><tbody>
-  ${eqs.map(e=>{const a=docsActuales(e.id);const otros=Object.entries(a).filter(([k])=>k.startsWith("OTRO:")).map(([,d])=>d);return`<tr class="click" data-hvdoc="${esc(e.id)}" tabindex="0"><td><b>${esc(e.id)}</b><div class="small muted">${esc(e.tipo)}</div></td>${DOC_MATRIZ.map(k=>`<td>${celdaDoc(a[k])}</td>`).join("")}<td>${otros.map(d=>`<div class="small"><b>${esc(docNombre(d))}</b></div>${celdaDoc(d)}`).join("")||`<span class="muted">—</span>`}</td></tr>`}).join("")}</tbody></table></div>
-  <p class="small muted">"—" = sin registrar o no aplica. Toca una fila para ver la hoja de vida del equipo.</p>`;
+  return`<h2 style="margin:22px 0 10px">Documentos vencidos o por vencer</h2>
+  ${al.length?`<div class="alerts">${al.map(x=>`<div class="alert click" data-hvdoc="${esc(x.e.id)}" tabindex="0" role="button" style="cursor:pointer;border-left:4px solid var(--${x.s.estado==="VENCIDO"?"bad":"warn"})"><div class="row"><span class="eq">${esc(x.e.id)}</span><span class="spacer"></span><span class="pill ${x.s.cls}">${x.s.estado}</span></div><div><b>${esc(docNombre(x.d))}</b> · vence ${fmtFecha(x.d.vence)}</div><div class="small" style="color:var(--${x.s.estado==="VENCIDO"?"bad":"warn"});font-weight:700">${esc(diasTxt(x.s.dias))}</div></div>`).join("")}</div>`
+  :`<p class="notice ok">Ningún documento vencido ni por vencer en los próximos ${avisoDocs()} días.</p>`}`;
 }
 function vDocs(){
   if(S.docsErr)return`<div class="notice bad">No se pudieron leer los documentos: falta pegar las reglas nuevas de Firebase.</div>`;

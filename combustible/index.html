@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-02 · K</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · M</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -161,7 +161,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 const DEF_CFG={centros:[{id:"sogamoso-t5",nombre:"Sogamoso T5"}],conductores:[],precios:{"ACPM":11420,"Gasolina corriente":16140},tolerancia:5,preaviso:0.9};
 const TIPOS=["Vehículo","Maquinaria","Equipo menor"];
 const ESTADOS=["Pendiente","Verificado","Corregido","Revisar"];
-const S={cfg:null,equipos:[],tanqueos:[],mant:[],planes:[],pend:[],sol:[],loaded:{},centro:"",db:null,assets:null,downloads:null,user:null,canWrite:true,canEdit:false,uid:null,err:null,slow:false,mes:""};
+const S={cfg:null,equipos:[],tanqueos:[],mant:[],planes:[],pend:[],sol:[],docs:[],loaded:{},centro:"",db:null,assets:null,downloads:null,user:null,canWrite:true,canEdit:false,uid:null,err:null,slow:false,mes:""};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=(v,d=0)=>v==null||v===""||isNaN(v)?"—":Number(v).toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -256,10 +256,10 @@ async function cargarFoto(f,imgEl){
 
 /* ---------- navegación ---------- */
 function route(){const h=(location.hash||"#inicio").slice(1);return h||"inicio"}
-function bottomNav(r,avCount,nSol){
+function bottomNav(r,avCount,nSol,nDoc){
   const nav=$("#bnav");if(!nav)return;
   const it=S.rol==="conductor"?[["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Mis tanqueos",r==="comb-registros"],["comb-aceite","🛢️","Aceite",r==="comb-aceite",avCount]]
-   :[["inicio","🏠","Inicio",r==="inicio"],["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["ajustes","⚙️","Ajustes",r==="ajustes"]];
+   :[["inicio","🏠","Inicio",r==="inicio",nDoc],["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["ajustes","⚙️","Ajustes",r==="ajustes"]];
   nav.innerHTML=it.map(([h,i,l,on,b])=>`<a href="#${h}" aria-current="${!!on}"><span class="i" aria-hidden="true">${i}</span>${esc(l)}${b?`<span class="badge">${b}</span>`:""}</a>`).join("");nav.hidden=false;
 }
 function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
@@ -283,7 +283,7 @@ function render(){
   const av=S.rol==="admin"?avisosPlanes():S.rol==="conductor"?avisosPlanes().filter(x=>misEquipos().includes(x.p.equipo)):[];const navM=document.querySelector('[data-nav="mant"]');navM.textContent="Mantenimiento"+(av.length?" ("+av.length+")":"");
   if(av.length&&r!=="mant-eq-plan")html+=`<div class="notice ${av.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:14px"><b>Cambio de aceite cerca o vencido:</b><ul style="margin:6px 0 0;padding-left:18px">${av.map(x=>`<li>${esc(avisoTexto(x))}</li>`).join("")}</ul></div>`;
   const nSol=S.rol==="admin"?0:(solMia()||{}).estado==="Autorizada"?1:0;
-  bottomNav(r,av.length,nSol);document.body.classList.toggle("cond",S.rol==="conductor");
+  bottomNav(r,av.length,nSol,S.rol==="admin"?alertasDocs().length:0);document.body.classList.toggle("cond",S.rol==="conductor");
   if(S.rol==="conductor"){html+=`<h1>${r==="comb-registros"?"Mis tanqueos":r==="comb-aceite"?"Cambio de aceite":"Hola, "+esc(S.nombre.split(" ")[0])}</h1><p class="muted" style="margin:4px 0 14px">${r==="comb-registros"?"Los tanqueos que has registrado.":r==="comb-aceite"?"Cuánto le falta a tu equipo para el cambio de aceite.":(reqSol()?"Cuando un administrador te habilite el tanqueo, regístralo aquí con las fotos.":"Registra tu tanqueo con la foto del km u horómetro y la de la factura.")}</p>`+(r==="comb-registros"?vRegistros():r==="comb-aceite"?vAceiteConductor():vTanqueo())}
   else if(r==="inicio")html+=vInicio();
   else if(r.startsWith("comb")){html+=`<h1>${r==="comb-registros"?"Registros de combustible":r==="comb-resumen"?"Por placa / equipo":"Tanqueos"}</h1><div style="height:14px"></div>`+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
@@ -312,6 +312,7 @@ function vInicio(){
   </div>
   ${(()=>{const l=solCentro();const p=0,a=l.filter(x=>x.estado==="Autorizada").length;return p||a?`<p class="notice ${p?"warn":""}" style="margin-top:14px">${p?`<b>${p} solicitud${p>1?"es":""} de tanqueo por autorizar.</b> `:""}${a?`${a} proceso${a>1?"s":""} de tanqueo abierto${a>1?"s":""} (habilitado${a>1?"s":""} y sin registrar). `:""}<a href="#combustible">Ver procesos</a></p>`:""})()}
   ${rev?`<p class="notice warn" style="margin-top:14px"><b>${rev} registro${rev>1?"s":""} de combustible por revisar</b> (precio fuera de referencia, sin fotos o marcado para revisar). <a href="#comb-registros">Ver registros</a></p>`:""}
+  ${vSeguimientoDocs()}
   <h2 style="margin:22px 0 10px">Últimos tanqueos</h2>${tablaTanqueos(ult,true)}`;
 }
 
@@ -679,7 +680,7 @@ function bindSoporte(px){const i=$("#"+px+"_f");if(!i)return;i.addEventListener(
 /* --- preventivos --- */
 /* --- navegación de mantenimiento por equipo --- */
 const SUBSIS=["Motor","Inyección","Transmisión","Dirección","Suspensión","Frenos","Eléctrico","Carrocería","Otro"];
-const MANT_MAIN=[["mantenimiento","Equipos"],["mant-resumen","Resumen de registros"]];
+const MANT_MAIN=[["mantenimiento","Equipos"],["mant-resumen","Resumen de registros"],["mant-docs","Documentos"]];
 const EQ_TABS=[["mant-equipo","Hoja de vida"],["mant-eq-prev","Preventivos"],["mant-eq-corr","Correctivos"],["mant-eq-pend","Pendientes"],["mant-eq-plan","Planes"],["mant-eq-cert","Certificado"]];
 const EQ_ROUTES=["mant-eq-cert","mant-equipo","mant-eq-prev","mant-eq-corr","mant-eq-pend","mant-eq-plan","mant-nuevo","mant-falla"];
 const eqSel=()=>{const id=ls.get("hvEq");return eqById(id)?id:null};
@@ -688,7 +689,7 @@ function vMantRoute(r){
     const e=eqById(id);const tab=r==="mant-nuevo"?"mant-eq-prev":r==="mant-falla"?"mant-eq-corr":r;
     return`<p style="margin:0 0 6px"><a href="#mantenimiento">← Todos los equipos</a></p><h1>${esc(id)}${e.nombre?` <span class="muted" style="font-size:.6em">${esc(e.nombre)}</span>`:""}</h1>`+subnav(EQ_TABS,tab)
      +(r==="mant-nuevo"?vMantNuevo(id):r==="mant-falla"?vFalla(id):r==="mant-eq-prev"?vEqPrev(id):r==="mant-eq-corr"?vEqCorr(id):r==="mant-eq-pend"?vPendientes(id):r==="mant-eq-plan"?vPlanes(id):r==="mant-eq-cert"?vCert(id):vHojaVida(id));}
-  return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,r==="mant-resumen"?"mant-resumen":"mantenimiento")+(r==="mant-resumen"?vResumenMant():vEquiposMant());
+  return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,r==="mant-resumen"||r==="mant-docs"?r:"mantenimiento")+(r==="mant-resumen"?vResumenMant():r==="mant-docs"?vDocs():vEquiposMant());
 }
 function vEquiposMant(){
   const eqs=eqCentro().filter(e=>e.activo!==false);const ord={"VENCIDO":0,"PRÓXIMO":1,"OK":2,"Sin datos":3};
@@ -927,6 +928,7 @@ function vHojaVida(eqId){
    <div class="flags">${pl.map(({p,s})=>`<span class="pill ${s.cls}">Aceite: ${s.rest!=null?(s.rest>=0?"faltan "+nf(s.rest,uDec(p))+uTxt(p):"vencido "+nf(-s.rest,uDec(p))+uTxt(p)):s.estado}</span>`).join("")}${pe.length?`<span class="pill p-warn">${pe.length} pendiente${pe.length>1?"s":""}</span>`:""}</div></div>
    </div>
   <div class="grid g4" style="margin-top:12px">${stat("Preventivos",pr.length)}${stat("Correctivos",co.length,co.filter(m=>m.estado!=="Resuelta").length+" sin resolver")}${stat("Repuestos e insumos",money(tRep))}${stat("Servicios",money(tServ))}${stat("Total mantenimiento",money(tTot))}</div>
+  ${vFichaDocs(sel)}
   ${pe.length?`<h3 style="margin:18px 0 8px">Trabajos pendientes</h3>${tablaPend(pe,true)}`:""}
   <h3 style="margin:18px 0 8px">Todos los mantenimientos</h3>${tablaMant(null,sel)}`;
 }
@@ -1000,6 +1002,112 @@ function bindPlanes(){const f=$("#fPlan");
     try{if(ex)await S.db.doc("planes/"+ex.id).set(d);else await S.db.collection("planes").add(d);toast("Plan guardado");["#p_int","#p_base","#p_fecha","#p_aviso"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
 }
 
+/* ---------- DOCUMENTOS DE LA FLOTA ---------- */
+const DOC_TIPOS=[["SOAT","SOAT"],["RTM","Revisión técnico-mecánica"],["RC","Póliza RC"],["PR","Póliza de riesgo"],["TO","Tarjeta de operación"],["OTRO","Otro documento"]];
+const DOC_MATRIZ=["SOAT","RTM","RC","PR","TO"];
+const docNombre=d=>d.tipo==="OTRO"?(d.nombre||"Otro"):(DOC_TIPOS.find(x=>x[0]===d.tipo)||[0,d.tipo])[1];
+const docKey=d=>d.tipo==="OTRO"?"OTRO:"+(d.nombre||"").trim().toLowerCase():d.tipo;
+const avisoDocs=()=>cfg().avisoDocs||30;
+function diasA(f){if(!f)return null;const a=new Date(f+"T12:00:00"),b=new Date(today()+"T12:00:00");return Math.round((a-b)/864e5)}
+function docEstado(d){const n=diasA(d&&d.vence);if(n==null)return{estado:"Sin fecha",cls:"p-mut",dias:null};return n<0?{estado:"VENCIDO",cls:"p-bad",dias:n}:n<=avisoDocs()?{estado:"POR VENCER",cls:"p-warn",dias:n}:{estado:"VIGENTE",cls:"p-ok",dias:n}}
+const docsReg=()=>S.docs.filter(d=>d.tipo!=="__ficha");
+const fichaDe=id=>S.docs.find(d=>d.tipo==="__ficha"&&d.equipo===id)||null;
+function docsActuales(eqId){const m={};docsReg().filter(d=>d.equipo===eqId).forEach(d=>{const k=docKey(d);if(!m[k]||(d.vence||"")>(m[k].vence||""))m[k]=d});return m}
+function alertasDocs(){const out=[];eqCentro().filter(e=>e.activo!==false).forEach(e=>Object.values(docsActuales(e.id)).forEach(d=>{const s=docEstado(d);if(s.estado==="VENCIDO"||s.estado==="POR VENCER")out.push({e,d,s})}));return out.sort((a,b)=>a.s.dias-b.s.dias)}
+const diasTxt=n=>n==null?"":n<0?"vencido hace "+(-n)+" día"+(n===-1?"":"s"):n===0?"vence hoy":"faltan "+n+" día"+(n===1?"":"s");
+function celdaDoc(d){if(!d)return`<span class="muted">—</span>`;const s=docEstado(d);return`<span class="pill ${s.cls}" title="${esc(docNombre(d))}">${fmtFecha(d.vence)}</span><div class="small muted">${esc(diasTxt(s.dias))}</div>`}
+function vSeguimientoDocs(){
+  if(S.docsErr)return`<div class="notice bad" style="margin-top:14px">No se pudieron leer los documentos: falta pegar las reglas nuevas de Firebase.</div>`;
+  const eqs=eqCentro().filter(e=>e.activo!==false&&(e.tipo!=="Equipo menor"||Object.keys(docsActuales(e.id)).length)).sort((a,b)=>b.tipo.localeCompare(a.tipo)||a.id.localeCompare(b.id));
+  const al=alertasDocs();
+  return`<div class="hd" style="margin:22px 0 10px"><h2>Seguimiento de documentos</h2><a class="btn sm" href="#mant-docs" style="text-decoration:none">Registrar renovación</a></div>
+  ${al.length?`<div class="notice ${al.some(x=>x.s.estado==="VENCIDO")?"bad":"warn"}" role="alert" style="margin-bottom:10px"><b>${al.filter(x=>x.s.estado==="VENCIDO").length} vencido(s) y ${al.filter(x=>x.s.estado==="POR VENCER").length} por vencer en los próximos ${avisoDocs()} días:</b><ul style="margin:6px 0 0;padding-left:18px">${al.map(x=>`<li><b>${esc(x.e.id)}</b> · ${esc(docNombre(x.d))}: ${fmtFecha(x.d.vence)} (${esc(diasTxt(x.s.dias))})</li>`).join("")}</ul></div>`:`<p class="notice ok" style="margin-bottom:10px">Todos los documentos registrados están vigentes.</p>`}
+  <div class="tbl"><table><thead><tr><th>Equipo</th>${DOC_MATRIZ.map(k=>`<th>${esc(DOC_TIPOS.find(x=>x[0]===k)[1])}</th>`).join("")}<th>Otros</th></tr></thead><tbody>
+  ${eqs.map(e=>{const a=docsActuales(e.id);const otros=Object.entries(a).filter(([k])=>k.startsWith("OTRO:")).map(([,d])=>d);return`<tr class="click" data-hvdoc="${esc(e.id)}" tabindex="0"><td><b>${esc(e.id)}</b><div class="small muted">${esc(e.tipo)}</div></td>${DOC_MATRIZ.map(k=>`<td>${celdaDoc(a[k])}</td>`).join("")}<td>${otros.map(d=>`<div class="small"><b>${esc(docNombre(d))}</b></div>${celdaDoc(d)}`).join("")||`<span class="muted">—</span>`}</td></tr>`}).join("")}</tbody></table></div>
+  <p class="small muted">"—" = sin registrar o no aplica. Toca una fila para ver la hoja de vida del equipo.</p>`;
+}
+function vDocs(){
+  if(S.docsErr)return`<div class="notice bad">No se pudieron leer los documentos: falta pegar las reglas nuevas de Firebase.</div>`;
+  const f=S.df||(S.df={});const l=docsReg().filter(d=>{const e=eqById(d.equipo);return(!S.centro||!e||e.centro===S.centro)&&(!f.eq||d.equipo===f.eq)}).sort((a,b)=>(b.creado||"").localeCompare(a.creado||""));
+  const pre=ls.get("docEq")||"";
+  return`<form id="fDoc" class="card section" novalidate><h3>Registrar documento o renovación</h3><p class="small muted" style="margin:0">Cada vez que renueves un SOAT, póliza, revisión o tarjeta, regístralo aquí. El seguimiento toma siempre la fecha de vencimiento más reciente.</p><div class="form">
+   <label class="f">Placa o equipo<select id="d_eq" data-keep>${eqOptions(()=>true,pre)}</select></label>
+   <label class="f">Documento<select id="d_tipo" data-keep>${DOC_TIPOS.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><span class="h" id="d_hint"></span></label>
+   <label class="f" id="d_nom_w" hidden>Nombre del documento<input id="d_nom" data-keep placeholder="Ej. Certificado de gases"></label>
+   <label class="f">Número<input id="d_num" data-keep placeholder="N.º de póliza, certificado o tarjeta"></label>
+   <label class="f">Entidad / aseguradora<input id="d_ent" data-keep placeholder="Ej. Seguros del Estado, CDA…"></label>
+   <label class="f">Fecha de expedición<input type="date" id="d_exp" data-keep></label>
+   <label class="f">Fecha de vencimiento<input type="date" id="d_ven" data-keep></label>
+   <label class="f">Valor pagado (COP)<input id="d_val" data-keep inputmode="numeric" placeholder="Opcional"></label>
+   ${soporteInput("d")}
+   <label class="f full">Observaciones<input id="d_obs" data-keep placeholder="Opcional"></label></div>
+   <div id="d_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" id="d_btn" type="submit">Guardar documento</button></div></form>
+  <div class="hd" style="margin:18px 0 8px"><h2>Historial de documentos</h2><div class="row"><select id="df_eq" style="width:auto"><option value="">Todos los equipos</option>${[...new Set(docsReg().map(d=>d.equipo))].sort().map(x=>`<option ${f.eq===x?"selected":""}>${esc(x)}</option>`).join("")}</select><button class="btn" type="button" id="bXlsDocs">Exportar a Excel</button></div></div>
+  ${l.length?`<div class="tbl"><table><thead><tr><th>Equipo</th><th>Documento</th><th>Número</th><th>Entidad</th><th>Expedición</th><th>Vence</th><th>Estado</th><th class="n">Valor</th><th>Soporte</th></tr></thead><tbody>${l.map(d=>{const s=docEstado(d);const cur=docsActuales(d.equipo)[docKey(d)]===d;return`<tr class="click" data-did="${esc(d.id)}" tabindex="0"><td><b>${esc(d.equipo)}</b></td><td>${esc(docNombre(d))}</td><td>${esc(d.numero||"—")}</td><td>${esc(d.entidad||"—")}</td><td>${fmtFecha(d.expedicion)}</td><td>${fmtFecha(d.vence)}</td><td>${cur?`<span class="pill ${s.cls}">${s.estado}</span>`:`<span class="pill p-mut">Reemplazado</span>`}</td><td class="n">${d.valor?money(d.valor):"—"}</td><td>${d.soporte?`<span class="pill p-ok">${d.soporte.tipo==="pdf"?"PDF":"Foto"}</span>`:"—"}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="notice">Aún no hay documentos registrados.</div>`}`;
+}
+function bindDocs(){
+  const fe=$("#df_eq");if(fe)fe.onchange=()=>{S.df={eq:fe.value};render()};
+  const bx=$("#bXlsDocs");if(bx)bx.onclick=()=>exportarDocs();
+  document.querySelectorAll("tr[data-did]").forEach(tr=>{tr.onclick=()=>abrirDoc(tr.dataset.did);tr.onkeydown=e=>{if(e.key==="Enter")abrirDoc(tr.dataset.did)}});
+  const f=$("#fDoc");if(!f)return;bindSoporte("d");const eq=$("#d_eq"),tp=$("#d_tipo");ls.set("docEq","");
+  const upd=()=>{$("#d_nom_w").hidden=tp.value!=="OTRO";const a=docsActuales(eq.value)[tp.value];$("#d_hint").textContent=a?"Actual: vence "+fmtFecha(a.vence)+" ("+diasTxt(docEstado(a).dias)+")":"";};
+  eq.addEventListener("change",upd);tp.addEventListener("change",upd);upd();
+  $("#d_exp").addEventListener("change",()=>{const x=$("#d_exp").value;if(x&&!$("#d_ven").value&&tp.value!=="TO"){const d=new Date(x+"T12:00:00");d.setFullYear(d.getFullYear()+1);d.setDate(d.getDate()-1);$("#d_ven").value=d.toISOString().slice(0,10)}});
+  f.addEventListener("submit",async ev=>{ev.preventDefault();const err=$("#d_err");err.hidden=true;const e=eqById(eq.value);
+    const d={equipo:eq.value,tipo:tp.value,nombre:tp.value==="OTRO"?$("#d_nom").value.trim():null,numero:$("#d_num").value.trim(),entidad:$("#d_ent").value.trim(),expedicion:$("#d_exp").value||null,vence:$("#d_ven").value||null,valor:int($("#d_val").value),obs:$("#d_obs").value.trim()};
+    const falt=[];if(!e)falt.push("placa o equipo");if(d.tipo==="OTRO"&&!d.nombre)falt.push("nombre del documento");if(!d.vence)falt.push("fecha de vencimiento");
+    if(falt.length){err.textContent="Falta: "+falt.join(", ")+".";err.hidden=false;return}
+    const b=$("#d_btn");b.disabled=true;
+    try{const fl=$("#d_f").files[0];const soporte=fl?await subirSoporte(fl,"doc-"+d.equipo):null;
+      await S.db.collection("documentos").add({...d,centro:e.centro,soporte,creado:new Date().toISOString(),creadoPor:S.email});
+      toast(docNombre(d)+" de "+d.equipo+" guardado");["#d_num","#d_ent","#d_exp","#d_ven","#d_val","#d_obs","#d_nom","#d_f"].forEach(s=>$(s).value="");$("#d_p").hidden=true;$("#d_pn").textContent=""}
+    catch(x){err.textContent=x&&x.message&&!x.code?x.message:dbErr(x);err.hidden=false}finally{b.disabled=false}});
+}
+function abrirDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const s=docEstado(d);
+  $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Documento"><div class="hd"><div><h2>${esc(d.equipo)} · ${esc(docNombre(d))}</h2><p class="muted" style="margin:2px 0 0"><span class="pill ${s.cls}">${s.estado}</span> ${esc(diasTxt(s.dias))}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
+  <div class="kv"><div><span>Número</span><b>${esc(d.numero||"—")}</b></div><div><span>Entidad</span><b>${esc(d.entidad||"—")}</b></div><div><span>Expedición</span><b>${fmtFecha(d.expedicion)}</b></div><div><span>Vence</span><b>${fmtFecha(d.vence)}</b></div><div><span>Valor</span><b>${d.valor?money(d.valor):"—"}</b></div><div><span>Registró</span><b class="small">${esc(d.creadoPor||"Importado del Excel")}</b></div></div>
+  ${d.obs?`<p>${esc(d.obs)}</p>`:""}
+  ${d.soporte?(d.soporte.tipo==="pdf"?`<p><button class="btn" id="bPdf" type="button">Abrir PDF (${esc(d.soporte.nombre||"documento.pdf")})</button></p>`:`<div class="pics"><figure><img id="im1" alt="Soporte"></figure></div>`):`<p class="muted small">Sin soporte adjunto.</p>`}
+  ${S.canEdit?`<div class="row"><button class="btn danger sm" id="md" type="button">Borrar</button><span id="mdc" hidden class="small">¿Seguro? <button class="btn danger sm" id="md2" type="button">Sí, borrar</button></span></div>`:""}</div></div>`;
+  if(d.soporte&&d.soporte.tipo!=="pdf")cargarFoto(d.soporte,$("#im1"));if($("#bPdf"))$("#bPdf").onclick=()=>abrirSoporte(d.soporte);
+  $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
+  if($("#md")){$("#md").onclick=()=>$("#mdc").hidden=false;$("#md2").onclick=async()=>{try{await S.db.doc("documentos/"+d.id).delete();toast("Borrado");cerrarModal()}catch(x){toast(dbErr(x))}}}
+}
+/* ficha del vehículo en la hoja de vida */
+const FICHA_CAMPOS=[["clase","Servicio (público / particular)"],["marca","Marca"],["linea","Línea"],["modelo","Modelo (año)"],["color","Color"],["vin","Número VIN / chasis"],["motor","Número de motor"],["licencia","Licencia de tránsito"],["matricula","Matrícula"],["tarjetaOp","Tarjeta de operación N.º"],["propietario","Propietario"],["propDoc","Cédula o NIT del propietario"],["propTel","Teléfono del propietario"],["afiliada","Empresa afiliada"],["afiliadaTel","Teléfono empresa afiliada"],["ingreso","Fecha de ingreso o verificación"]];
+function vFichaDocs(id){const fi=fichaDe(id)||{};const a=docsActuales(id);const ks=Object.keys(a).sort((x,y)=>DOC_MATRIZ.indexOf(x)-DOC_MATRIZ.indexOf(y));
+  return`<h3 style="margin:18px 0 8px">Documentos</h3>${S.docsErr?`<div class="notice bad">Faltan las reglas nuevas de Firebase.</div>`:ks.length?`<div class="flags">${ks.map(k=>{const d=a[k],s=docEstado(d);return`<span class="pill ${s.cls}">${esc(docNombre(d))}: ${fmtFecha(d.vence)} · ${esc(diasTxt(s.dias))}</span>`}).join("")}</div>`:`<p class="muted">Sin documentos registrados.</p>`}
+  ${S.canEdit?`<p style="margin:8px 0 0"><a href="#mant-docs" data-doceq="${esc(id)}">Registrar renovación de un documento</a></p>`:""}
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Datos del vehículo (tarjeta de propiedad)</summary>
+  <form id="fFicha" class="section" novalidate style="margin-top:8px"><div class="form">${FICHA_CAMPOS.map(([k,t])=>`<label class="f">${t}<input id="fi_${k}" ${k==="ingreso"?'type="date"':""} value="${esc(fi[k]??"")}" ${S.canEdit?"":"readonly"}></label>`).join("")}</div>
+  ${S.canEdit?`<div class="row end"><button class="btn primary" type="submit">Guardar datos</button></div>`:""}</form></details>`}
+function bindFichaDocs(id){document.querySelectorAll("[data-doceq]").forEach(a=>a.addEventListener("click",()=>ls.set("docEq",a.dataset.doceq)));
+  const f=$("#fFicha");if(!f)return;f.addEventListener("submit",async ev=>{ev.preventDefault();const d={tipo:"__ficha",equipo:id};FICHA_CAMPOS.forEach(([k])=>{d[k]=$("#fi_"+k).value.trim()});
+    try{await S.db.collection("documentos").doc("ficha_"+id.replace(/[^A-Za-z0-9_-]/g,"_")).set({...d,actualizado:new Date().toISOString(),actualizadoPor:S.email});toast("Datos del vehículo guardados")}catch(x){toast(dbErr(x))}});}
+/* Excel de documentos */
+async function exportarDocs(){try{const X=await cargarXLSX();const eqs=eqCentro().sort((a,b)=>a.id.localeCompare(b.id));
+  const h1=eqs.map(e=>{const fi=fichaDe(e.id)||{},a=docsActuales(e.id);const r={"Placa / código":e.id,"Tipo":e.tipo,"Servicio":fi.clase||"","Marca":fi.marca||"","Línea":fi.linea||"","Modelo":fi.modelo||"","Color":fi.color||"","VIN":fi.vin||"","Motor":fi.motor||"","Licencia de tránsito":fi.licencia||"","Propietario":fi.propietario||"","Cédula / NIT":fi.propDoc||"","Empresa afiliada":fi.afiliada||""};
+    DOC_MATRIZ.forEach(k=>{const n=DOC_TIPOS.find(x=>x[0]===k)[1];const d=a[k];const s=docEstado(d);r[n+" vence"]=d?fmtFecha(d.vence):"";r[n+" días"]=d?s.dias:"";r[n+" estado"]=d?s.estado:""});return r});
+  const h2=docsReg().filter(d=>eqs.some(e=>e.id===d.equipo)).sort((a,b)=>(a.equipo+a.tipo+(a.vence||"")).localeCompare(b.equipo+b.tipo+(b.vence||""))).map(d=>({"Equipo":d.equipo,"Documento":docNombre(d),"Número":d.numero||"","Entidad":d.entidad||"","Expedición":d.expedicion?fmtFecha(d.expedicion):"","Vence":fmtFecha(d.vence),"Estado":docsActuales(d.equipo)[docKey(d)]===d?docEstado(d).estado:"Reemplazado","Valor (COP)":d.valor||"","Soporte":d.soporte?(d.soporte.tipo==="pdf"?"PDF":"Foto"):"No","Observaciones":d.obs||""}));
+  const wb=X.utils.book_new();[[h1,"Control de documentos"],[h2,"Historial"]].forEach(([rows,name])=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{"Sin datos":""}]);const ks=Object.keys(rows[0]||{});ws["!cols"]=ks.map(k=>({wch:Math.min(40,Math.max(k.length,...rows.map(r=>String(r[k]??"").length))+2)}));X.utils.book_append_sheet(wb,ws,name)});
+  X.writeFile(wb,"Documentos_flota_SERSAN_"+today()+".xlsx");toast("Informe descargado")}catch(e){toast(e.message||"No se pudo generar el Excel")}}
+/* importar datos del Excel de documentos */
+async function importarDocs(file){const j=JSON.parse(await file.text());const fs=FAPP.firestore();let n=0,nuevos=0;
+  const falt=(j.centros||[]).filter(c=>!cfg().centros.some(x=>x.id===c.id||x.nombre.toLowerCase()===c.nombre.toLowerCase()));if(falt.length)await saveCfg({centros:[...cfg().centros,...falt]});
+  const cid=c=>{const n=(j.centros||[]).find(x=>x.id===c);const x=n&&cfg().centros.find(y=>y.nombre.toLowerCase()===n.nombre.toLowerCase());return x?x.id:c};
+  const cen={};for(const eq of j.equipos||[]){cen[eq.codigo]=cid(eq.centro);if(!eqById(eq.codigo)){await fs.collection(P+"equipos").doc(eq.codigo.replace(/ /g,"_")).set({...eq,centro:cid(eq.centro)});nuevos++}}
+  const centro=id=>(eqById(id)||{}).centro||cen[id]||"";
+  const b=fs.batch();(j.fichas||[]).forEach(fi=>{b.set(fs.collection(P+"documentos").doc("ficha_"+fi.equipo),{...fi,tipo:"__ficha",actualizado:new Date().toISOString(),actualizadoPor:"Importado del Excel"})});
+  (j.documentos||[]).forEach(d=>{const id="imp_"+d.equipo+"_"+d.tipo+"_"+d.vence;b.set(fs.collection(P+"documentos").doc(id),{...d,centro:centro(d.equipo),soporte:null,creado:new Date().toISOString(),creadoPor:null,importado:true});n++});
+  await b.commit();return{n,nuevos}}
+
+/* corregir la placa o código de un equipo sin perder su historial */
+async function renombrarEquipo(oldId,newId){const fs=FAPP.firestore();const e=eqById(oldId);if(!e)throw new Error("No existe "+oldId);if(eqById(newId))throw new Error(newId+" ya existe");
+  const ops=[];const nd=newId.replace(/ /g,"_");const {id,_doc,...data}=e;
+  ops.push(["set",fs.collection(P+"equipos").doc(nd),{...data,codigo:newId}]);
+  for(const c of ["tanqueos","mantenimientos","planes","pendientes","solicitudes","documentos"]){const q=await fs.collection(P+c).where("equipo","==",oldId).get();q.docs.forEach(d=>ops.push(["update",d.ref,{equipo:newId}]))}
+  for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,r,v])=>k==="set"?b.set(r,v):b.update(r,v));await b.commit()}
+  await fs.collection(P+"equipos").doc(e._doc).delete();return ops.length-1}
 /* ---------- AJUSTES ---------- */
 function vAjustes(){
   if(!S.canEdit)return`<div class="notice">Solo el administrador puede cambiar los ajustes.</div>`;
@@ -1016,6 +1124,8 @@ function vAjustes(){
   </div>
   <div class="card section" style="margin-top:14px"><h3>Control de tanqueo</h3><label class="chk"><input type="checkbox" id="a_reqsol" ${reqSol()?"checked":""}> El conductor solo puede registrar un tanqueo si un administrador le abrió el proceso</label><p class="small muted" style="margin:0">Si lo desactivas, los conductores registran el tanqueo directamente.</p></div>
   ${vCertAjustes()}
+  <div class="card section" style="margin-top:14px"><h3>Importar documentos de la flota</h3><p class="small muted" style="margin:0">Carga el archivo documentos-iniciales.json (datos del Excel de control de documentos). Los equipos que no estaban en la app se crean en el centro de costos Uribia (se crea el centro si no existe).</p>
+   <div class="row"><label class="btn">Escoger archivo e importar<input type="file" id="bImpDocs" accept=".json,application/json" hidden></label></div></div>
   <form class="card section" id="fAdm" style="margin-top:14px"><h3>Administradores</h3><p class="small muted" style="margin:0">Ven todo: resúmenes, validación, mantenimiento y ajustes.</p>
    <div class="flags">${[...ADMINS_BASE.map(m=>[m,0]),...(c.adminEmails||[]).map(m=>[m,1])].map(([m,x])=>`<span class="pill p-mut">${esc(m)}${x?` <button type="button" class="btn sm ghost" data-deladm="${esc(m)}" style="padding:0 4px" aria-label="Quitar">×</button>`:""}</span>`).join("")}</div>
    <div class="row"><input id="a_adm" data-keep type="email" placeholder="correo@gmail.com" style="flex:1"><button class="btn" type="submit">Agregar administrador</button></div></form>
@@ -1032,7 +1142,9 @@ function vAjustes(){
    <div id="e_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar equipo</button></div>
    <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th></tr></thead><tbody>
    ${es.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td></tr>`).join("")}</tbody></table></div>
-   <p class="small muted" style="margin:0">Para corregir un equipo, escribe el mismo código y guarda de nuevo.</p></form>`;
+   <p class="small muted" style="margin:0">Para corregir un equipo, escribe el mismo código y guarda de nuevo.</p></form>
+  <form class="card section" id="fRen" style="margin-top:14px" novalidate><h3>Corregir placa o código</h3><p class="small muted" style="margin:0">Cambia la placa de un equipo y pasa a la nueva todo su historial: tanqueos, mantenimientos, planes, pendientes, procesos de tanqueo y documentos.</p>
+   <div class="row"><select id="rn_old" style="flex:1 1 160px"><option value="">Equipo…</option>${es.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select><input id="rn_new" placeholder="Placa correcta" style="flex:1 1 140px"><button class="btn" type="submit" id="rn_btn">Cambiar</button></div></form>`;
 }
 async function saveCfg(patch){const n={...cfg(),...patch};n.conductorEmails=(n.conductores||[]).map(c=>c.email).filter(Boolean);try{await S.db.doc("config/general").set(n);toast("Ajustes guardados")}catch(x){toast(dbErr(x))}}
 function bindAjustes(){
@@ -1044,6 +1156,10 @@ function bindAjustes(){
   $("#fPrecios").addEventListener("submit",e=>{e.preventDefault();const pr={};document.querySelectorAll("[data-precio]").forEach(i=>pr[i.dataset.precio]=int(i.value)||0);saveCfg({precios:pr,tolerancia:int($("#a_tol").value)||0,preaviso:Math.min(99,Math.max(1,int($("#a_pre").value)||90))/100})});
   $("#fCond").addEventListener("submit",e=>{e.preventDefault();const n=$("#a_cond").value.trim();const m=$("#a_cmail").value.trim().toLowerCase();if(!n)return;const l=cfg().conductores.filter(c=>c.nombre!==n);l.push({nombre:n,email:m||null,centro:$("#a_cond_c").value});$("#a_cond").value="";$("#a_cmail").value="";saveCfg({conductores:l})});
   bindCertAjustes();
+  const fr=$("#fRen");if(fr)fr.addEventListener("submit",async ev=>{ev.preventDefault();const o=$("#rn_old").value,n=$("#rn_new").value.trim().toUpperCase().replace(/\s+/g," ");const b=$("#rn_btn");
+    if(!o||!n||!/^[A-Z0-9 ._-]+$/.test(n))return toast("Escoge el equipo y escribe la placa correcta");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Cambiar "+o+" → "+n+"?";return}
+    b.disabled=true;try{const k=await renombrarEquipo(o,n);if(ls.get("hvEq")===o)ls.set("hvEq",n);toast(o+" ahora es "+n+" ("+k+" registros actualizados)")}catch(x){toast(x.message&&!x.code?x.message:dbErr(x))}finally{b.disabled=false;b.dataset.c="";b.textContent="Cambiar"}});
+  const bi=$("#bImpDocs");if(bi)bi.onchange=async()=>{const fl=bi.files[0];if(!fl)return;try{const r=await importarDocs(fl);toast("Importados "+r.n+" documentos"+(r.nuevos?" y "+r.nuevos+" equipos nuevos":""))}catch(e){toast("No se pudo importar: "+(e.message||dbErr(e)))}bi.value=""};
   $("#a_reqsol").addEventListener("change",e=>saveCfg({requiereSolicitud:e.target.checked}));
   $("#fAdm").addEventListener("submit",e=>{e.preventDefault();const m=$("#a_adm").value.trim().toLowerCase();if(!m||!m.includes("@"))return;$("#a_adm").value="";saveCfg({adminEmails:[...new Set([...(cfg().adminEmails||[]),m])]})});
   document.querySelectorAll("[data-deladm]").forEach(b=>b.addEventListener("click",()=>saveCfg({adminEmails:(cfg().adminEmails||[]).filter(x=>x!==b.dataset.deladm)})));
@@ -1077,6 +1193,9 @@ function bind(r){
   if(eqR&&r==="mant-eq-plan")bindPlanes();
   if(eqR&&r==="mant-equipo"){const bx=$("#bXlsEq");if(bx)bx.onclick=()=>exportarMant(null,eqSel())}
   if(r==="mant-resumen")bindResumenMant();
+  if(r==="mant-docs")bindDocs();
+  if(eqR&&r==="mant-equipo")bindFichaDocs(eqSel());
+  if(r==="inicio")document.querySelectorAll("[data-hvdoc]").forEach(tr=>{const go=()=>{ls.set("hvEq",tr.dataset.hvdoc);location.hash="#mant-equipo"};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});
   if(eqR&&r==="mant-eq-cert")bindCert(eqSel());
   document.querySelectorAll("#app tr[data-mid]").forEach(tr=>{const o=()=>abrirMant(tr.dataset.mid);tr.onclick=o;tr.onkeydown=e=>{if(e.key==="Enter")o()}});
   if(r==="ajustes")bindAjustes();
@@ -1120,6 +1239,7 @@ function start(){
       sub(S.db.collection("mantenimientos"),"mantenimientos",l=>{S.mant=l});
       sub(S.db.collection("planes"),"planes",l=>{S.planes=l});
       unsubs.push(S.db.collection("solicitudes").onSnapshot(snap=>{S.sol=snap.docs.map(d=>({...d.data(),id:d.id}));S.solErr=null;scheduleRender()},err=>{S.solErr=err;console.warn("solicitudes",err);scheduleRender()}));
+      unsubs.push(S.db.collection("documentos").onSnapshot(snap=>{S.docs=snap.docs.map(d=>({...d.data(),id:d.id}));S.docsErr=null;scheduleRender()},err=>{S.docsErr=err;console.warn("documentos",err);scheduleRender()}));
       unsubs.push(S.db.collection("pendientes").onSnapshot(snap=>{S.pend=snap.docs.map(d=>({...d.data(),id:d.id}));S.pendErr=null;scheduleRender()},err=>{S.pendErr=err;console.warn("pendientes",err);scheduleRender()}));
     }else{sub(S.db.collection("tanqueos").where("email","==",S.email),"tanqueos",l=>{S.tanqueos=l});sub(S.db.collection("planes"),"planes",l=>{S.planes=l});
       unsubs.push(S.db.collection("solicitudes").where("email","==",S.email).onSnapshot(snap=>{S.sol=snap.docs.map(d=>({...d.data(),id:d.id}));S.solErr=null;scheduleRender()},err=>{S.solErr=err;console.warn("solicitudes",err);scheduleRender()}))}

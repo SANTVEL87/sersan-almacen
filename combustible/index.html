@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · Q</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · S</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -537,6 +537,7 @@ function abrirTanqueo(id){
   </div></div>`;
   cargarFoto(t.fotoLectura,$("#im1"));if($("#im2"))cargarFoto(t.fotoFactura,$("#im2"));if($("#im3")&&t.fotoSurtidor)cargarFoto(t.fotoSurtidor,$("#im3"));
   $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")cerrarModal()});
+  document.querySelectorAll("#modalRoot [data-chg]").forEach(inp=>{const fg=inp.closest("figure");if(fg){fg.style.cursor="pointer";fg.addEventListener("click",ev=>{if(ev.target.closest("label")||ev.target===inp)return;inp.click()})}});
   document.querySelectorAll("#modalRoot [data-chg]").forEach(inp=>inp.addEventListener("change",async()=>{const k=inp.dataset.chg,fl=inp.files[0];const msg=document.querySelector(`[data-chgmsg="${k}"]`);if(!fl)return;
     const fig=inp.closest("figure");msg.style.color="";msg.textContent="Guardando foto…";
     try{const nf=await subirFoto(fl,t.equipo+"-"+t.fecha);await S.db.doc("tanqueos/"+t.id).update({[k]:nf,editado:new Date().toISOString(),editadoPor:S.email});t[k]=nf;
@@ -1138,6 +1139,30 @@ async function renombrarEquipo(oldId,newId){const fs=FAPP.firestore();const e=eq
   for(const c of ["tanqueos","mantenimientos","planes","pendientes","solicitudes","documentos"]){const q=await fs.collection(P+c).where("equipo","==",oldId).get();q.docs.forEach(d=>ops.push(["update",d.ref,{equipo:newId}]))}
   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,r,v])=>k==="set"?b.set(r,v):b.update(r,v));await b.commit()}
   await fs.collection(P+"equipos").doc(e._doc).delete();return ops.length-1}
+/* eliminar equipos (con opción de pasar sus registros a otro) */
+const COLS_EQ=["tanqueos","mantenimientos","planes","pendientes","solicitudes","documentos"];
+function registrosDe(id){return S.tanqueos.filter(x=>x.equipo===id).length+S.mant.filter(x=>x.equipo===id).length+S.planes.filter(x=>x.equipo===id).length+S.pend.filter(x=>x.equipo===id).length+S.sol.filter(x=>x.equipo===id).length+S.docs.filter(x=>x.equipo===id).length}
+async function eliminarEquipo(docId,modo,destino){const fs=FAPP.firestore();const e=S.equipos.find(x=>x._doc===docId);if(!e)throw new Error("No se encontró el equipo");
+  const dup=S.equipos.filter(x=>x.id===e.id).length>1;const ops=[];
+  if(!dup&&modo!=="solo"){for(const c of COLS_EQ){const q=await fs.collection(P+c).where("equipo","==",e.id).get();q.docs.forEach(d=>ops.push(modo==="pasar"?["update",d.ref,{equipo:destino}]:["delete",d.ref]))}}
+  for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,r,v])=>k==="update"?b.update(r,v):b.delete(r));await b.commit()}
+  await fs.collection(P+"equipos").doc(docId).delete();return{n:ops.length,dup}}
+function abrirEliminarEq(docId){const e=S.equipos.find(x=>x._doc===docId);if(!e)return;const dup=S.equipos.filter(x=>x.id===e.id).length>1;const n=dup?0:registrosDe(e.id);
+  const otros=S.equipos.filter(x=>x.id!==e.id).sort((a,b)=>a.id.localeCompare(b.id));
+  $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Eliminar equipo"><div class="hd"><h2>Eliminar ${esc(e.id)}</h2><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
+  ${dup?`<p>Este equipo está <b>duplicado</b> (hay otro con el mismo código). Se borra solo esta copia; los tanqueos, mantenimientos y documentos de ${esc(e.id)} se quedan con la otra.</p>`
+   :n?`<p>${esc(e.id)} tiene <b>${n} registro${n>1?"s":""}</b> (tanqueos, mantenimientos, planes, pendientes, procesos o documentos). ¿Qué hago con ellos?</p>
+   <label class="chk"><input type="radio" name="emodo" value="pasar" checked> Pasarlos a otro equipo: <select id="e_dest" style="width:auto">${otros.map(x=>`<option>${esc(x.id)}</option>`).join("")}</select></label>
+   <label class="chk"><input type="radio" name="emodo" value="borrar"> Borrarlos también (no se pueden recuperar)</label>`
+   :`<p>${esc(e.id)} no tiene registros. Se puede eliminar sin perder nada.</p>`}
+  <div id="e_err" class="notice bad" hidden></div>
+  <div class="row end"><button class="btn danger" type="button" id="e_go">Eliminar ${esc(e.id)}</button></div></div></div>`;
+  $("#mx").onclick=cerrarModal;$("#mbg").addEventListener("click",ev=>{if(ev.target.id==="mbg")cerrarModal()});
+  $("#e_go").onclick=async()=>{const b=$("#e_go");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Seguro? Toca otra vez para eliminar";return}b.disabled=true;
+    const m=document.querySelector('[name=emodo]:checked');const modo=dup||!n?"solo":m.value;
+    try{const r=await eliminarEquipo(docId,modo,modo==="pasar"?$("#e_dest").value:null);toast(e.id+" eliminado"+(r.n?(modo==="pasar"?"; "+r.n+" registros pasados a "+$("#e_dest").value:"; "+r.n+" registros borrados"):""));cerrarModal()}
+    catch(x){const er=$("#e_err");er.textContent=x&&x.message&&!x.code?x.message:dbErr(x);er.hidden=false;b.disabled=false}};
+}
 /* ---------- AJUSTES ---------- */
 function vAjustes(){
   if(!S.canEdit)return`<div class="notice">Solo el administrador puede cambiar los ajustes.</div>`;
@@ -1170,8 +1195,8 @@ function vAjustes(){
    <label class="f">Centro<select id="e_centro" data-keep>${c.centros.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}</select></label>
    <label class="f">Conductor habitual<select id="e_cond" data-keep><option value="">—</option>${c.conductores.map(x=>`<option>${esc(x.nombre)}</option>`).join("")}</select></label></div>
    <div id="e_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar equipo</button></div>
-   <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th></tr></thead><tbody>
-   ${es.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td></tr>`).join("")}</tbody></table></div>
+   <div class="tbl"><table><thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Medidor</th><th>Combustible</th><th>Centro</th><th>Conductor</th><th>Activo</th><th></th></tr></thead><tbody>
+   ${es.map(e=>`<tr><td><b>${esc(e.id)}</b></td><td>${esc(e.nombre)}</td><td>${esc(e.tipo)}</td><td>${esc(e.medidor)}</td><td>${esc(e.combustible||"—")}</td><td>${esc(centroNombre(e.centro))}</td><td>${esc(e.conductor||"—")}</td><td><input type="checkbox" data-act="${esc(e.id)}" ${e.activo!==false?"checked":""} aria-label="Activo ${esc(e.id)}" style="width:auto"></td><td><button type="button" class="btn sm danger" data-deleq="${esc(e._doc)}">Eliminar</button></td></tr>`).join("")}</tbody></table></div>
    <p class="small muted" style="margin:0">Para corregir un equipo, escribe el mismo código y guarda de nuevo.</p></form>
   <form class="card section" id="fRen" style="margin-top:14px" novalidate><h3>Corregir placa o código</h3><p class="small muted" style="margin:0">Cambia la placa de un equipo y pasa a la nueva todo su historial: tanqueos, mantenimientos, planes, pendientes, procesos de tanqueo y documentos.</p>
    <div class="row"><select id="rn_old" style="flex:1 1 160px"><option value="">Equipo…</option>${es.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select><input id="rn_new" placeholder="Placa correcta" style="flex:1 1 140px"><button class="btn" type="submit" id="rn_btn">Cambiar</button></div></form>`;
@@ -1186,6 +1211,7 @@ function bindAjustes(){
   $("#fPrecios").addEventListener("submit",e=>{e.preventDefault();const pr={};document.querySelectorAll("[data-precio]").forEach(i=>pr[i.dataset.precio]=int(i.value)||0);saveCfg({precios:pr,tolerancia:int($("#a_tol").value)||0,preaviso:Math.min(99,Math.max(1,int($("#a_pre").value)||90))/100})});
   $("#fCond").addEventListener("submit",e=>{e.preventDefault();const n=$("#a_cond").value.trim();const m=$("#a_cmail").value.trim().toLowerCase();if(!n)return;const l=cfg().conductores.filter(c=>c.nombre!==n);l.push({nombre:n,email:m||null,centro:$("#a_cond_c").value});$("#a_cond").value="";$("#a_cmail").value="";saveCfg({conductores:l})});
   bindCertAjustes();
+  document.querySelectorAll("[data-deleq]").forEach(b=>b.onclick=()=>abrirEliminarEq(b.dataset.deleq));
   const fr=$("#fRen");if(fr)fr.addEventListener("submit",async ev=>{ev.preventDefault();const o=$("#rn_old").value,n=$("#rn_new").value.trim().toUpperCase().replace(/\s+/g," ");const b=$("#rn_btn");
     if(!o||!n||!/^[A-Z0-9 ._-]+$/.test(n))return toast("Escoge el equipo y escribe la placa correcta");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Cambiar "+o+" → "+n+"?";return}
     b.disabled=true;try{const k=await renombrarEquipo(o,n);if(ls.get("hvEq")===o)ls.set("hvEq",n);toast(o+" ahora es "+n+" ("+k+" registros actualizados)")}catch(x){toast(x.message&&!x.code?x.message:dbErr(x))}finally{b.disabled=false;b.dataset.c="";b.textContent="Cambiar"}});

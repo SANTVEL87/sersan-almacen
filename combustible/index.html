@@ -151,7 +151,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · T</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-03 · U</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -269,7 +269,8 @@ function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttri
 function subnav(items,cur){return`<nav class="sub">${items.map(([h,l])=>`<a href="#${h}" aria-current="${h===cur}">${esc(l)}</a>`).join("")}</nav>`}
 const COMB_TABS=[["combustible","Registrar tanqueo"],["comb-registros","Registros"],["comb-resumen","Por placa / equipo"]];
 
-function render(){
+function render(){try{return renderApp()}catch(e){console.error(e);const a=$("#app");if(a)a.innerHTML=`<div class="notice bad"><b>Algo falló al mostrar esta página.</b><br>Toma una captura de este mensaje y envíala: <code>${esc(String(e&&e.message||e))}</code><br><a href="#inicio">Ir al inicio</a></div>`}}
+function renderApp(){
   if(S.rol!=="admin"&&S.rol!=="conductor")return vAcceso();
   document.querySelectorAll("nav.main,.centro").forEach(x=>x.hidden=false);
   let r=route();if(S.rol==="conductor"&&!["combustible","comb-registros","comb-aceite"].includes(r))r="combustible";
@@ -1305,7 +1306,7 @@ function start(){
     if(!S.centro&&cfg().centros.length===1)S.centro=cfg().centros[0].id;
     const timer=setTimeout(()=>{S.slow=true;scheduleRender()},10000);
     const sub=(q,name,fn)=>unsubs.push(q.onSnapshot(snap=>{fn(snap.docs.map(d=>({...d.data(),id:d.id,_doc:d.id})));if(!snap.metadata.fromCache){S.loaded[name]=true;if(name==="tanqueos")clearTimeout(timer)}scheduleRender()},err=>{S.err=err;S.loaded[name]=true;console.warn(name,err);scheduleRender()}));
-    sub(S.db.collection("equipos"),"equipos",l=>{S.equipos=l.map(e=>({...e,id:e.codigo||e.id}))});
+    sub(S.db.collection("equipos"),"equipos",l=>{S.equipos=l.map(e=>({...e,id:String(e.codigo||e.id),tipo:e.tipo||"Equipo menor",centro:e.centro||"",medidor:e.medidor||"N/A",nombre:e.nombre||""}))});
     if(S.rol==="admin"){
       sub(S.db.collection("tanqueos"),"tanqueos",l=>{S.tanqueos=l});
       sub(S.db.collection("mantenimientos"),"mantenimientos",l=>{S.mant=l});

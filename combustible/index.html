@@ -130,6 +130,10 @@ body.certopen>*:not(#certRoot){display:none!important}
 .cfirma{margin-top:36px;width:280px;break-inside:avoid;font-size:10.5pt}.cfirma img{max-width:240px;max-height:95px;display:block;margin-bottom:-8px}.cl{border-top:1px solid #111;margin-bottom:4px}
 @media (max-width:600px){.cert{padding:22px 16px;font-size:10pt}}
 @media print{@page{size:letter;margin:16mm}#certRoot{position:static;background:#fff;padding:0}.cbar{display:none}.cert{box-shadow:none;padding:0;max-width:none}}
+.dl{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dl-r{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}
+.dl-r:first-child{border-top:0}.dl-r:hover{background:var(--bg)}
+.dl-n{font-weight:700}.dl-v{font-size:14px;margin-top:2px}.dl-c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* gráficas de informes */
 :root{--s1:#257de0;--s2:#f47230;--s3:#00b894}
 .vz{position:relative;height:240px;margin:8px 0 4px 52px}
@@ -177,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · Y</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · Z</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -1176,8 +1180,8 @@ async function importarCostos(file){const j=JSON.parse(await file.text());let n=
     else if(c.crear){await S.db.collection("documentos").add({equipo:c.equipo,tipo:c.tipo,nombre:null,numero:"",entidad:c.entidad||"",expedicion:c.expedicion||null,vence:c.vence||null,centro:e.centro,soporte:null,creado:new Date().toISOString(),creadoPor:S.email,...up});nuevos++}}
   return{n,nuevos,sinEq}}
 function vEqDocs(id){if(S.docsErr)return vDocs(id);const c=costosEq(id);const a=Object.values(docsActuales(id)).filter(d=>!d.virtual).sort((x,y)=>DOC_MATRIZ.indexOf(x.tipo)-DOC_MATRIZ.indexOf(y.tipo));
-  return`<div class="card section" style="margin-bottom:14px"><div class="hd"><h3>Costos fijos de ${esc(id)}</h3><div class="flags"><span class="pill p-mut">${monEst(c.mes,c.est)} al mes</span><span class="pill p-mut">${monEst(c.anual,c.est)} al año</span></div></div>
-   ${a.length?`<div class="tbl"><table><thead><tr><th>Documento</th><th>Vence</th><th class="n">Valor</th><th class="n">Meses</th><th class="n">Por mes</th></tr></thead><tbody>${a.map(d=>`<tr class="click" data-dopen="${esc(d.id)}" tabindex="0"><td>${esc(docNombre(d))}${d.obs&&!d.valor?`<div class="small muted">${esc(d.obs)}</div>`:""}</td><td>${fmtFecha(d.vence)}</td><td class="n">${d.valor?monEst(d.valor,d.valorEstimado):"—"}</td><td class="n">${d.valor?mesesVig(d):""}</td><td class="n">${d.valor?monEst(d.valor/mesesVig(d),d.valorEstimado):"—"}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">Sin documentos registrados.</p>`}
+  return`<div class="card section" style="margin-bottom:14px"><div class="hd"><h3>Documentos de ${esc(id)}: vencimiento y costo</h3><div class="flags"><span class="pill p-mut">${monEst(c.mes,c.est)} al mes</span><span class="pill p-mut">${monEst(c.anual,c.est)} al año</span></div></div>
+   ${a.length?`<div class="dl">${a.map(d=>{const st=docEstado(d);return`<div class="dl-r click" data-dopen="${esc(d.id)}" tabindex="0" role="button"><div><div class="dl-n">${esc(docNombre(d))} <span class="pill ${st.cls}">${st.estado}</span></div><div class="dl-v">Vence <b>${fmtFecha(d.vence)}</b> · ${esc(diasTxt(st.dias))}</div>${d.obs&&!d.valor?`<div class="small muted">${esc(d.obs)}</div>`:""}</div><div class="dl-c">${d.valor?`<b>${monEst(d.valor,d.valorEstimado)}</b><div class="small muted">${monEst(d.valor/mesesVig(d),d.valorEstimado)} al mes</div>`:`<span class="muted">Sin valor</span>`}</div></div>`}).join("")}</div>`:`<p class="muted">Sin documentos registrados.</p>`}
    ${c.est?`<p class="small muted" style="margin:6px 0 0">≈ = valor estimado. Toca el documento para poner el valor real.</p>`:""}${c.falta.length?`<p class="small" style="color:var(--warn);margin:6px 0 0">Falta el valor de: ${esc(c.falta.join(", "))}</p>`:""}</div>`+vDocs(id)}
 /* ficha del vehículo en la hoja de vida */
 const FICHA_CAMPOS=[["clase","Servicio (público / particular)"],["marca","Marca"],["linea","Línea"],["modelo","Modelo (año)"],["color","Color"],["vin","Número VIN / chasis"],["motor","Número de motor"],["licencia","Licencia de tránsito"],["matricula","Matrícula"],["fechaMatricula","Fecha de matrícula"],["tarjetaOp","Tarjeta de operación N.º"],["propietario","Propietario"],["propDoc","Cédula o NIT del propietario"],["propTel","Teléfono del propietario"],["afiliada","Empresa afiliada"],["afiliadaTel","Teléfono empresa afiliada"],["ingreso","Fecha de ingreso o verificación"]];
@@ -1400,7 +1404,7 @@ function bind(r){
   if(eqR&&r==="mant-eq-plan")bindPlanes();
   if(eqR&&r==="mant-equipo"){const bx=$("#bXlsEq");if(bx)bx.onclick=()=>exportarMant(null,eqSel())}
   if(r==="mant-resumen")bindResumenMant();
-  if(eqR&&r==="mant-eq-docs"){bindDocs();document.querySelectorAll("tr[data-dopen]").forEach(tr=>{tr.onclick=()=>abrirDoc(tr.dataset.dopen);tr.onkeydown=e=>{if(e.key==="Enter")abrirDoc(tr.dataset.dopen)}})}
+  if(eqR&&r==="mant-eq-docs"){bindDocs();document.querySelectorAll("tr[data-dopen],.dl-r[data-dopen]").forEach(tr=>{tr.onclick=()=>abrirDoc(tr.dataset.dopen);tr.onkeydown=e=>{if(e.key==="Enter")abrirDoc(tr.dataset.dopen)}})}
   if(r==="informes")bindInformes();
   if(eqR&&r==="mant-equipo")bindFichaDocs(eqSel());
   if(r==="inicio")document.querySelectorAll("[data-hvdoc]").forEach(tr=>{const go=()=>{ls.set("hvEq",tr.dataset.hvdoc);location.hash="#mant-eq-docs"};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});

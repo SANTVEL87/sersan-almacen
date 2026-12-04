@@ -130,6 +130,31 @@ body.certopen>*:not(#certRoot){display:none!important}
 .cfirma{margin-top:36px;width:280px;break-inside:avoid;font-size:10.5pt}.cfirma img{max-width:240px;max-height:95px;display:block;margin-bottom:-8px}.cl{border-top:1px solid #111;margin-bottom:4px}
 @media (max-width:600px){.cert{padding:22px 16px;font-size:10pt}}
 @media print{@page{size:letter;margin:16mm}#certRoot{position:static;background:#fff;padding:0}.cbar{display:none}.cert{box-shadow:none;padding:0;max-width:none}}
+/* gráficas de informes */
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894}
+.vz{position:relative;height:240px;margin:8px 0 4px 52px}
+.vz-y div{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.vz-y span{position:absolute;left:-52px;top:-8px;width:48px;text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vz-plot{position:absolute;inset:0 0 0 0;display:flex;align-items:flex-end;gap:6px;padding:0 4px}
+.vz-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;cursor:pointer;outline:none;max-width:64px}
+.vz-col:hover .vz-stack,.vz-col:focus .vz-stack{opacity:.85}
+.vz-stack{width:100%;max-width:36px;display:flex;flex-direction:column-reverse;gap:2px;min-height:0}
+.vz-stack div,.vz-hstack div{min-height:2px;min-width:2px}
+.vz-stack div:last-child{border-radius:4px 4px 0 0}
+.vz-x{position:absolute;bottom:-20px;font-size:11px;color:var(--muted);white-space:nowrap}
+.vz-h{display:grid;gap:8px;margin-top:8px}
+.vz-hrow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;align-items:center;gap:8px;cursor:pointer;outline:none}
+.vz-hrow:focus .vz-hl{text-decoration:underline}
+.vz-hl{font-size:13px;font-weight:600;white-space:nowrap}
+.vz-hv{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vz-hbar{height:18px}
+.vz-hstack{height:100%;display:flex;gap:2px}
+.vz-hstack div:last-child{border-radius:0 4px 4px 0}
+.vz-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.vz-leg span{display:inline-flex;align-items:center;gap:6px}
+.vz-leg i,.vz-tip i,.vz-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.vz-tip{position:absolute;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:8px 10px;font-size:12px;line-height:1.6;pointer-events:none;max-width:260px}
+.vz + p,.card .vz{margin-bottom:26px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -144,6 +169,7 @@ body.certopen>*:not(#certRoot){display:none!important}
     <a href="#inicio" data-nav="inicio">Inicio</a>
     <a href="#combustible" data-nav="comb">Combustible</a>
     <a href="#mantenimiento" data-nav="mant">Mantenimiento</a>
+    <a href="#informes" data-nav="inf">Informes</a>
     <a href="#ajustes" data-nav="ajustes" id="navAjustes" hidden>Ajustes</a>
   </nav>
   <div class="centro" id="userBox" hidden><span id="userMail"></span><button class="btn sm ghost" id="bSalir" type="button" style="color:var(--ink-fg);border-color:var(--line)">Cambiar cuenta</button></div>
@@ -151,7 +177,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · X</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · Y</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -262,10 +288,10 @@ function route(){const h=(location.hash||"#inicio").slice(1);return h||"inicio"}
 function bottomNav(r,avCount,nSol,nDoc){
   const nav=$("#bnav");if(!nav)return;
   const it=S.rol==="conductor"?[["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Mis tanqueos",r==="comb-registros"],["comb-aceite","🛢️","Aceite",r==="comb-aceite",avCount]]
-   :[["inicio","🏠","Inicio",r==="inicio",nDoc],["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["ajustes","⚙️","Ajustes",r==="ajustes"]];
+   :[["inicio","🏠","Inicio",r==="inicio",nDoc],["combustible","⛽","Tanquear",r==="combustible",nSol],["comb-registros","📋","Registros",r==="comb-registros"],["comb-resumen","🚚","Por equipo",r==="comb-resumen"],["mantenimiento","🔧","Mantenim.",r.startsWith("mant"),avCount],["informes","📊","Informes",r==="informes"],["ajustes","⚙️","Ajustes",r==="ajustes"]];
   nav.innerHTML=it.map(([h,i,l,on,b])=>`<a href="#${h}" aria-current="${!!on}"><span class="i" aria-hidden="true">${i}</span>${esc(l)}${b?`<span class="badge">${b}</span>`:""}</a>`).join("");nav.hidden=false;
 }
-function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
+function setNav(r){document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",String(r==="inicio"&&a.dataset.nav==="inicio"||r.startsWith("comb")&&a.dataset.nav==="comb"||r.startsWith("mant")&&a.dataset.nav==="mant"||r==="informes"&&a.dataset.nav==="inf"||r==="ajustes"&&a.dataset.nav==="ajustes")))}
 function subnav(items,cur){return`<nav class="sub">${items.map(([h,l])=>`<a href="#${h}" aria-current="${h===cur}">${esc(l)}</a>`).join("")}</nav>`}
 const COMB_TABS=[["combustible","Registrar tanqueo"],["comb-registros","Registros"],["comb-resumen","Por placa / equipo"]];
 
@@ -273,9 +299,9 @@ function render(){try{return renderApp()}catch(e){console.error(e);const a=$("#a
 function renderApp(){
   if(S.rol!=="admin"&&S.rol!=="conductor")return vAcceso();
   document.querySelectorAll("nav.main,.centro").forEach(x=>x.hidden=false);
-  let r=route();if(S.rol==="conductor"&&!["combustible","comb-registros","comb-aceite"].includes(r))r="combustible";
+  let r=route();if(r==="mant-docs"||r==="mant-costos")r="mant-eq-docs";if(r==="informes"&&S.rol!=="admin")r="inicio";if(S.rol==="conductor"&&!["combustible","comb-registros","comb-aceite"].includes(r))r="combustible";
   setNav(r);$("#navAjustes").hidden=!S.canEdit;
-  document.querySelectorAll('[data-nav="inicio"],[data-nav="mant"]').forEach(a=>a.hidden=S.rol==="conductor");$(".centro").hidden=S.rol==="conductor";
+  document.querySelectorAll('[data-nav="inicio"],[data-nav="mant"],[data-nav="inf"]').forEach(a=>a.hidden=S.rol==="conductor");$(".centro").hidden=S.rol==="conductor";
   const sel=$("#selCentro");const cs=cfg().centros;
   sel.innerHTML=`<option value="">Todos</option>`+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
   sel.value=S.centro;
@@ -293,6 +319,7 @@ function renderApp(){
   else if(r.startsWith("comb")){html+=`<h1>${r==="comb-registros"?"Registros de combustible":r==="comb-resumen"?"Por placa / equipo":"Tanqueos"}</h1><div style="height:14px"></div>`+(r==="comb-registros"?vRegistros():r==="comb-resumen"?vFicha():vTanqueo())}
   else if(r.startsWith("mant"))html+=vMantRoute(r);
   else if(r==="ajustes")html+=vAjustes();
+  else if(r==="informes")html+=vInformes();
   else html+=vInicio();
   const keep=captureForm();app.innerHTML=html;restoreForm(keep);bind(r);
 }
@@ -697,16 +724,16 @@ function bindSoporte(px){const i=$("#"+px+"_f");if(!i)return;i.addEventListener(
 /* --- preventivos --- */
 /* --- navegación de mantenimiento por equipo --- */
 const SUBSIS=["Motor","Inyección","Transmisión","Dirección","Suspensión","Frenos","Eléctrico","Carrocería","Otro"];
-const MANT_MAIN=[["mantenimiento","Equipos"],["mant-resumen","Resumen de registros"],["mant-docs","Documentos"],["mant-costos","Costos fijos"]];
-const EQ_TABS=[["mant-equipo","Hoja de vida"],["mant-eq-prev","Preventivos"],["mant-eq-corr","Correctivos"],["mant-eq-pend","Pendientes"],["mant-eq-plan","Planes"],["mant-eq-cert","Certificado"]];
-const EQ_ROUTES=["mant-eq-cert","mant-equipo","mant-eq-prev","mant-eq-corr","mant-eq-pend","mant-eq-plan","mant-nuevo","mant-falla"];
+const MANT_MAIN=[["mantenimiento","Equipos"],["mant-resumen","Resumen de registros"]];
+const EQ_TABS=[["mant-equipo","Hoja de vida"],["mant-eq-docs","Documentos y costos fijos"],["mant-eq-prev","Preventivos"],["mant-eq-corr","Correctivos"],["mant-eq-pend","Pendientes"],["mant-eq-plan","Planes"],["mant-eq-cert","Certificado"]];
+const EQ_ROUTES=["mant-eq-docs","mant-eq-cert","mant-equipo","mant-eq-prev","mant-eq-corr","mant-eq-pend","mant-eq-plan","mant-nuevo","mant-falla"];
 const eqSel=()=>{const id=ls.get("hvEq");return eqById(id)?id:null};
 function vMantRoute(r){
   if(EQ_ROUTES.includes(r)){const id=eqSel();if(!id)return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,"mantenimiento")+vEquiposMant();
     const e=eqById(id);const tab=r==="mant-nuevo"?"mant-eq-prev":r==="mant-falla"?"mant-eq-corr":r;
     return`<p style="margin:0 0 6px"><a href="#mantenimiento">← Todos los equipos</a></p><h1>${esc(id)}${e.nombre?` <span class="muted" style="font-size:.6em">${esc(e.nombre)}</span>`:""}</h1>`+subnav(EQ_TABS,tab)
-     +(r==="mant-nuevo"?vMantNuevo(id):r==="mant-falla"?vFalla(id):r==="mant-eq-prev"?vEqPrev(id):r==="mant-eq-corr"?vEqCorr(id):r==="mant-eq-pend"?vPendientes(id):r==="mant-eq-plan"?vPlanes(id):r==="mant-eq-cert"?vCert(id):vHojaVida(id));}
-  return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,r==="mant-resumen"||r==="mant-docs"||r==="mant-costos"?r:"mantenimiento")+(r==="mant-resumen"?vResumenMant():r==="mant-docs"?vDocs():r==="mant-costos"?vCostos():vEquiposMant());
+     +(r==="mant-nuevo"?vMantNuevo(id):r==="mant-falla"?vFalla(id):r==="mant-eq-prev"?vEqPrev(id):r==="mant-eq-corr"?vEqCorr(id):r==="mant-eq-pend"?vPendientes(id):r==="mant-eq-plan"?vPlanes(id):r==="mant-eq-cert"?vCert(id):r==="mant-eq-docs"?vEqDocs(id):vHojaVida(id));}
+  return`<h1>Mantenimiento</h1>`+subnav(MANT_MAIN,r==="mant-resumen"?r:"mantenimiento")+(r==="mant-resumen"?vResumenMant():vEquiposMant());
 }
 function vEquiposMant(){
   const eqs=eqCentro().filter(e=>e.activo!==false&&paraMant(e));const ord={"VENCIDO":0,"PRÓXIMO":1,"OK":2,"Sin datos":3};
@@ -1049,12 +1076,12 @@ function vSeguimientoDocs(){
   ${al.length?`<div class="alerts">${al.map(x=>`<div class="alert click" data-hvdoc="${esc(x.e.id)}" tabindex="0" role="button" style="cursor:pointer;border-left:4px solid var(--${x.s.estado==="VENCIDO"?"bad":"warn"})"><div class="row"><span class="eq">${esc(x.e.id)}</span><span class="spacer"></span><span class="pill ${x.s.cls}">${x.s.estado}</span></div><div><b>${esc(docNombre(x.d))}</b> · vence ${fmtFecha(x.d.vence)}</div><div class="small" style="color:var(--${x.s.estado==="VENCIDO"?"bad":"warn"});font-weight:700">${esc(diasTxt(x.s.dias))}</div></div>`).join("")}</div>`
   :`<p class="notice ok">Ningún documento vencido ni por vencer en los próximos ${avisoDocs()} días.</p>`}`;
 }
-function vDocs(){
+function vDocs(fixed){
   if(S.docsErr)return`<div class="notice bad">No se pudieron leer los documentos: falta pegar las reglas nuevas de Firebase.</div>`;
-  const f=S.df||(S.df={});const l=docsReg().filter(d=>{const e=eqById(d.equipo);return(!S.centro||!e||e.centro===S.centro)&&(!f.eq||d.equipo===f.eq)}).sort((a,b)=>(b.creado||"").localeCompare(a.creado||""));
-  const pre=ls.get("docEq")||"";
+  const f=S.df||(S.df={});const l=docsReg().filter(d=>{const e=eqById(d.equipo);if(fixed)return d.equipo===fixed;return(!S.centro||!e||e.centro===S.centro)&&(!f.eq||d.equipo===f.eq)}).sort((a,b)=>(b.creado||"").localeCompare(a.creado||""));
+  const pre=fixed||ls.get("docEq")||"";
   return`<form id="fDoc" class="card section" novalidate><h3>Registrar documento o renovación</h3><p class="small muted" style="margin:0">Cada vez que renueves un SOAT, póliza, revisión o tarjeta, regístralo aquí. El seguimiento toma siempre la fecha de vencimiento más reciente.</p><div class="form">
-   <label class="f">Placa o equipo<select id="d_eq" data-keep>${eqOptions(paraMant,pre)}</select></label>
+   ${fixed?`<select id="d_eq" hidden><option selected>${esc(fixed)}</option></select>`:`<label class="f">Placa o equipo<select id="d_eq" data-keep>${eqOptions(paraMant,pre)}</select></label>`}
    <label class="f">Documento<select id="d_tipo" data-keep>${DOC_TIPOS.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select><span class="h" id="d_hint"></span></label>
    <label class="f" id="d_nom_w" hidden>Nombre del documento<input id="d_nom" data-keep placeholder="Ej. Certificado de gases"></label>
    <label class="f">Número<input id="d_num" data-keep placeholder="N.º de póliza, certificado o tarjeta"></label>
@@ -1065,7 +1092,7 @@ function vDocs(){
    ${soporteInput("d")}
    <label class="f full">Observaciones<input id="d_obs" data-keep placeholder="Opcional"></label></div>
    <div id="d_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" id="d_btn" type="submit">Guardar documento</button></div></form>
-  <div class="hd" style="margin:18px 0 8px"><h2>Historial de documentos</h2><div class="row"><select id="df_eq" style="width:auto"><option value="">Todos los equipos</option>${[...new Set(docsReg().map(d=>d.equipo))].sort().map(x=>`<option ${f.eq===x?"selected":""}>${esc(x)}</option>`).join("")}</select><button class="btn" type="button" id="bXlsDocs">Exportar a Excel</button></div></div>
+  <div class="hd" style="margin:18px 0 8px"><h2>Historial de documentos</h2><div class="row">${fixed?"":`<select id="df_eq" style="width:auto"><option value="">Todos los equipos</option>${[...new Set(docsReg().map(d=>d.equipo))].sort().map(x=>`<option ${f.eq===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`}<button class="btn" type="button" id="bXlsDocs">${fixed?"Exportar documentos de la flota":"Exportar a Excel"}</button></div></div>
   ${l.length?`<div class="tbl"><table><thead><tr><th>Equipo</th><th>Documento</th><th>Número</th><th>Entidad</th><th>Expedición</th><th>Vence</th><th>Estado</th><th class="n">Valor</th><th>Soporte</th></tr></thead><tbody>${l.map(d=>{const s=docEstado(d);const cur=docsActuales(d.equipo)[docKey(d)]===d;return`<tr class="click" data-did="${esc(d.id)}" tabindex="0"><td><b>${esc(d.equipo)}</b></td><td>${esc(docNombre(d))}</td><td>${esc(d.numero||"—")}</td><td>${esc(d.entidad||"—")}</td><td>${fmtFecha(d.expedicion)}</td><td>${fmtFecha(d.vence)}</td><td>${cur?`<span class="pill ${s.cls}">${s.estado}</span>`:`<span class="pill p-mut">Reemplazado</span>`}</td><td class="n">${d.valor?(d.valorEstimado?"≈ ":"")+money(d.valor):"—"}</td><td>${d.soporte?`<span class="pill p-ok">${d.soporte.tipo==="pdf"?"PDF":"Foto"}</span>`:"—"}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="notice">Aún no hay documentos registrados.</div>`}`;
 }
 function bindDocs(){
@@ -1086,7 +1113,7 @@ function bindDocs(){
       toast(docNombre(d)+" de "+d.equipo+" guardado");["#d_num","#d_ent","#d_exp","#d_ven","#d_val","#d_obs","#d_nom","#d_f"].forEach(s=>$(s).value="");$("#d_p").hidden=true;$("#d_pn").textContent=""}
     catch(x){err.textContent=x&&x.message&&!x.code?x.message:dbErr(x);err.hidden=false}finally{b.disabled=false}});
 }
-function abrirDoc(id){if(String(id).startsWith("__rtm_")){ls.set("docEq",id.slice(6));location.hash="#mant-docs";return}const d=S.docs.find(x=>x.id===id);if(!d)return;const s=docEstado(d);
+function abrirDoc(id){if(String(id).startsWith("__rtm_")){ls.set("hvEq",id.slice(6));location.hash="#mant-eq-docs";return}const d=S.docs.find(x=>x.id===id);if(!d)return;const s=docEstado(d);
   $("#modalRoot").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal section" role="dialog" aria-modal="true" aria-label="Documento"><div class="hd"><div><h2>${esc(d.equipo)} · ${esc(docNombre(d))}</h2><p class="muted" style="margin:2px 0 0"><span class="pill ${s.cls}">${s.estado}</span> ${esc(diasTxt(s.dias))}</p></div><button class="btn ghost" id="mx" type="button">Cerrar</button></div>
   <div class="kv"><div><span>Número</span><b>${esc(d.numero||"—")}</b></div><div><span>Entidad</span><b>${esc(d.entidad||"—")}</b></div><div><span>Expedición</span><b>${fmtFecha(d.expedicion)}</b></div><div><span>Vence</span><b>${fmtFecha(d.vence)}</b></div><div><span>Valor</span><b>${d.valor?money(d.valor)+(d.valorEstimado?" (estimado)":""):"—"}</b></div><div><span>Registró</span><b class="small">${esc(d.creadoPor||"Importado del Excel")}</b></div></div>
   ${d.obs?`<p>${esc(d.obs)}</p>`:""}
@@ -1148,13 +1175,17 @@ async function importarCostos(file){const j=JSON.parse(await file.text());let n=
     if(a){await S.db.doc("documentos/"+a.id).update(up);n++}
     else if(c.crear){await S.db.collection("documentos").add({equipo:c.equipo,tipo:c.tipo,nombre:null,numero:"",entidad:c.entidad||"",expedicion:c.expedicion||null,vence:c.vence||null,centro:e.centro,soporte:null,creado:new Date().toISOString(),creadoPor:S.email,...up});nuevos++}}
   return{n,nuevos,sinEq}}
+function vEqDocs(id){if(S.docsErr)return vDocs(id);const c=costosEq(id);const a=Object.values(docsActuales(id)).filter(d=>!d.virtual).sort((x,y)=>DOC_MATRIZ.indexOf(x.tipo)-DOC_MATRIZ.indexOf(y.tipo));
+  return`<div class="card section" style="margin-bottom:14px"><div class="hd"><h3>Costos fijos de ${esc(id)}</h3><div class="flags"><span class="pill p-mut">${monEst(c.mes,c.est)} al mes</span><span class="pill p-mut">${monEst(c.anual,c.est)} al año</span></div></div>
+   ${a.length?`<div class="tbl"><table><thead><tr><th>Documento</th><th>Vence</th><th class="n">Valor</th><th class="n">Meses</th><th class="n">Por mes</th></tr></thead><tbody>${a.map(d=>`<tr class="click" data-dopen="${esc(d.id)}" tabindex="0"><td>${esc(docNombre(d))}${d.obs&&!d.valor?`<div class="small muted">${esc(d.obs)}</div>`:""}</td><td>${fmtFecha(d.vence)}</td><td class="n">${d.valor?monEst(d.valor,d.valorEstimado):"—"}</td><td class="n">${d.valor?mesesVig(d):""}</td><td class="n">${d.valor?monEst(d.valor/mesesVig(d),d.valorEstimado):"—"}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">Sin documentos registrados.</p>`}
+   ${c.est?`<p class="small muted" style="margin:6px 0 0">≈ = valor estimado. Toca el documento para poner el valor real.</p>`:""}${c.falta.length?`<p class="small" style="color:var(--warn);margin:6px 0 0">Falta el valor de: ${esc(c.falta.join(", "))}</p>`:""}</div>`+vDocs(id)}
 /* ficha del vehículo en la hoja de vida */
 const FICHA_CAMPOS=[["clase","Servicio (público / particular)"],["marca","Marca"],["linea","Línea"],["modelo","Modelo (año)"],["color","Color"],["vin","Número VIN / chasis"],["motor","Número de motor"],["licencia","Licencia de tránsito"],["matricula","Matrícula"],["fechaMatricula","Fecha de matrícula"],["tarjetaOp","Tarjeta de operación N.º"],["propietario","Propietario"],["propDoc","Cédula o NIT del propietario"],["propTel","Teléfono del propietario"],["afiliada","Empresa afiliada"],["afiliadaTel","Teléfono empresa afiliada"],["ingreso","Fecha de ingreso o verificación"]];
 function vFichaDocs(id){const fi=fichaDe(id)||{};const a=docsActuales(id);const ks=Object.keys(a).sort((x,y)=>DOC_MATRIZ.indexOf(x)-DOC_MATRIZ.indexOf(y));
   return`<h3 style="margin:18px 0 8px">Documentos</h3>${S.docsErr?`<div class="notice bad">Faltan las reglas nuevas de Firebase.</div>`:ks.length?`<div class="flags">${ks.map(k=>{const d=a[k],s=docEstado(d);return`<button type="button" class="pill ${s.cls}" data-dopen="${esc(d.id)}" style="border:0;cursor:pointer" title="Ver o corregir">${esc(docNombre(d))}: ${fmtFecha(d.vence)} · ${esc(diasTxt(s.dias))} ✎</button>`}).join("")}</div><p class="small muted" style="margin:6px 0 0">Toca un documento para verlo o corregirlo.</p>`:`<p class="muted">Sin documentos registrados.</p>`}
   ${(()=>{const r=rtmPrimera(id);return r?`<p class="small muted" style="margin:8px 0 0">Primera tecnomecánica: ${fmtFecha(r.fecha)} (servicio ${r.pub?"público: a los 2 años":"particular: a los 5 años"} de matrícula; después cada año).</p>`:""})()}
-  ${(()=>{const c=costosEq(id);return c.mes>0?`<p style="margin:8px 0 0">Costo fijo de documentos: <b>${monEst(c.mes,c.est)} al mes</b> (${monEst(c.anual,c.est)} al año) · <a href="#mant-costos">ver costos de la flota</a></p>`:""})()}
-  ${S.canEdit?`<p style="margin:8px 0 0"><a href="#mant-docs" data-doceq="${esc(id)}">Registrar renovación de un documento</a></p>`:""}
+  ${(()=>{const c=costosEq(id);return c.mes>0?`<p style="margin:8px 0 0">Costo fijo de documentos: <b>${monEst(c.mes,c.est)} al mes</b> (${monEst(c.anual,c.est)} al año) · <a href="#mant-eq-docs">ver detalle</a></p>`:""})()}
+  ${S.canEdit?`<p style="margin:8px 0 0"><a href="#mant-eq-docs">Registrar renovación de un documento</a></p>`:""}
   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Datos del vehículo (tarjeta de propiedad)</summary>
   <form id="fFicha" class="section" novalidate style="margin-top:8px"><div class="form">${FICHA_CAMPOS.map(([k,t])=>`<label class="f">${t}<input id="fi_${k}" ${k==="ingreso"||k==="fechaMatricula"?'type="date"':""} value="${esc(fi[k]??"")}" ${S.canEdit?"":"readonly"}></label>`).join("")}</div>
   ${S.canEdit?`<div class="row end"><button class="btn primary" type="submit">Guardar datos</button></div>`:""}</form></details>`}
@@ -1211,6 +1242,64 @@ function abrirEliminarEq(docId){const e=S.equipos.find(x=>x._doc===docId);if(!e)
     try{const r=await eliminarEquipo(docId,modo,modo==="pasar"?$("#e_dest").value:null);toast(e.id+" eliminado"+(r.n?(modo==="pasar"?"; "+r.n+" registros pasados a "+$("#e_dest").value:"; "+r.n+" registros borrados"):""));cerrarModal()}
     catch(x){const er=$("#e_err");er.textContent=x&&x.message&&!x.code?x.message:dbErr(x);er.hidden=false;b.disabled=false}};
 }
+/* ---------- INFORMES ---------- */
+const MES3=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const ymAdd=(ym,k)=>{let [y,m]=ym.split("-").map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+"-"+String(m).padStart(2,"0")};
+const ymTxt=ym=>{const [y,m]=ym.split("-");return MES3[+m-1]+" "+y.slice(2)};
+function infCfg(){const h=today().slice(0,7);const d={desde:ymAdd(h,-5),hasta:h,eq:"",dif:true};const x=S.inf||(S.inf={...d,...(()=>{try{return JSON.parse(ls.get("inf")||"{}")}catch(e){return{}}})()});if(x.desde>x.hasta)[x.desde,x.hasta]=[x.hasta,x.desde];return x}
+function datosInforme(){const f=infCfg();const meses=[];for(let m=f.desde;m<=f.hasta&&meses.length<60;m=ymAdd(m,1))meses.push(m);const inM=ym=>ym>=f.desde&&ym<=f.hasta;
+  const eqs=eqCentro().filter(e=>!f.eq||e.id===f.eq);const ids=new Set(eqs.map(e=>e.id));const E={};const M={};meses.forEach(m=>M[m]={comb:0,mant:0,fijo:0,gal:0});
+  const eqRow=id=>E[id]||(E[id]={id,comb:0,mant:0,fijo:0,gal:0,lect:[],mes:{}});const addE=(id,ym,k,v)=>{const r=eqRow(id);r[k]+=v;(r.mes[ym]=r.mes[ym]||{comb:0,mant:0,fijo:0})[k]+=v;M[ym][k]+=v};
+  S.tanqueos.forEach(t=>{if(!ids.has(t.equipo)||!t.fecha)return;const ym=t.fecha.slice(0,7);if(!inM(ym))return;addE(t.equipo,ym,"comb",t.valor||0);const r=eqRow(t.equipo);r.gal+=t.galones||0;M[ym].gal+=t.galones||0;if(t.lectura!=null)r.lect.push(t.lectura)});
+  S.mant.forEach(m=>{if(!ids.has(m.equipo)||!m.fecha)return;const ym=m.fecha.slice(0,7);if(inM(ym))addE(m.equipo,ym,"mant",totalMant(m)||0)});
+  docsReg().forEach(d=>{if(!ids.has(d.equipo)||!(d.valor>0)||!d.vence)return;const n=mesesVig(d);const ini=d.expedicion||(()=>{const x=new Date(d.vence+"T12:00:00");x.setMonth(x.getMonth()-n);return x.toISOString().slice(0,10)})();const y0=ini.slice(0,7);
+    if(f.dif){for(let k=0;k<n;k++){const ym=ymAdd(y0,k);if(inM(ym))addE(d.equipo,ym,"fijo",d.valor/n)}}else if(inM(y0))addE(d.equipo,y0,"fijo",d.valor)});
+  const filas=eqs.map(e=>{const r=E[e.id]||{id:e.id,comb:0,mant:0,fijo:0,gal:0,lect:[],mes:{}};const tot=r.comb+r.mant+r.fijo;const rec=r.lect.length>1?Math.max(...r.lect)-Math.min(...r.lect):null;
+    return{...r,e,tot,prom:tot/meses.length,rec,porU:rec>0?tot/rec:null,rend:rec>0&&r.gal>0?(e.medidor==="Horas"?r.gal/rec:rec/r.gal):null}}).filter(r=>r.tot>0||f.eq).sort((a,b)=>b.tot-a.tot);
+  const T={comb:0,mant:0,fijo:0,gal:0};meses.forEach(m=>{T.comb+=M[m].comb;T.mant+=M[m].mant;T.fijo+=M[m].fijo;T.gal+=M[m].gal});T.tot=T.comb+T.mant+T.fijo;
+  return{f,meses,M,filas,T}}
+const SERIES=[["comb","Combustible","var(--s1)"],["mant","Mantenimiento","var(--s2)"],["fijo","Costos fijos","var(--s3)"]];
+const mCorto=v=>v>=1e6?"$"+nf(v/1e6,1)+" M":v>=1e3?"$"+nf(v/1e3,0)+" mil":money(v);
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return([1,1.2,1.5,2,2.5,3,4,5,6,8,10].find(x=>n<=x))*p}
+function leyenda(){return`<div class="vz-leg">${SERIES.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>`}
+function graficoMeses(D){const mx=niceMax(Math.max(...D.meses.map(m=>D.M[m].comb+D.M[m].mant+D.M[m].fijo),0));
+  return`<div class="vz"><div class="vz-y">${[1,.5,0].map(k=>`<div style="bottom:${k*100}%"><span>${k?mCorto(mx*k):"$0"}</span></div>`).join("")}</div>
+  <div class="vz-plot">${D.meses.map(m=>{const x=D.M[m];const t=x.comb+x.mant+x.fijo;return`<div class="vz-col" tabindex="0" data-tip="${esc(`<b>${ymTxt(m)}</b>`+SERIES.map(([k,l,c])=>`<div><i style="background:${c}"></i>${l}: ${money(Math.round(x[k]))}</div>`).join("")+`<div><b>Total: ${money(Math.round(t))}</b></div>`)}"><div class="vz-stack" style="height:${t/mx*100}%">${SERIES.map(([k,,c])=>x[k]>0?`<div style="flex:${x[k]};background:${c}"></div>`:"").join("")}</div><div class="vz-x">${ymTxt(m)}</div></div>`}).join("")}</div></div>`}
+function graficoEquipos(D){const l=D.filas.filter(r=>r.tot>0).slice(0,12);if(!l.length)return"";const mx=Math.max(...l.map(r=>r.tot));
+  return`<div class="vz-h">${l.map(r=>`<div class="vz-hrow" tabindex="0" data-tip="${esc(`<b>${r.id}</b>`+SERIES.map(([k,lb,c])=>`<div><i style="background:${c}"></i>${lb}: ${money(Math.round(r[k]))}</div>`).join("")+`<div><b>Total: ${money(Math.round(r.tot))}</b> · ${money(Math.round(r.prom))} al mes</div>`)}"><span class="vz-hl">${esc(r.id)}</span><div class="vz-hbar"><div class="vz-hstack" style="width:${r.tot/mx*100}%">${SERIES.map(([k,,c])=>r[k]>0?`<div style="flex:${r[k]};background:${c}"></div>`:"").join("")}</div></div><span class="vz-hv">${mCorto(r.tot)}</span></div>`).join("")}</div>`}
+function vInformes(){const D=datosInforme();const f=D.f;const eqs=eqCentro().slice().sort((a,b)=>a.id.localeCompare(b.id));const n=D.meses.length;const u=f.eq&&eqById(f.eq)&&eqById(f.eq).medidor==="Horas"?"hora":"km";
+  return`<h1>Informes</h1><p class="muted" style="margin:4px 0 12px">Cuánto cuesta cada equipo sumando combustible, mantenimiento y costos fijos (SOAT, tecnomecánica, pólizas e impuestos).</p>
+  <div class="row" style="margin-bottom:12px;align-items:flex-end"><label class="f" style="flex:0 1 150px">Desde<input type="month" id="if_desde" value="${f.desde}"></label><label class="f" style="flex:0 1 150px">Hasta<input type="month" id="if_hasta" value="${f.hasta}"></label>
+   <label class="f" style="flex:1 1 180px;max-width:260px">Equipo<select id="if_eq"><option value="">Todos${S.centro?" ("+esc(centroNombre(S.centro))+")":""}</option>${eqs.map(e=>`<option ${f.eq===e.id?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
+   <label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" id="if_dif" ${f.dif?"checked":""}> Diferir costos fijos mes a mes</label><span class="spacer"></span><button class="btn" type="button" id="bXlsInf" style="align-self:end">Exportar a Excel</button></div>
+  <p class="small muted" style="margin:0 0 12px">${f.dif?"<b>Diferidos:</b> cada SOAT, póliza, revisión o impuesto se reparte entre los meses que cubre (normalmente 12). Sirve para ver el costo real de tener el equipo.":"<b>Sin diferir:</b> cada SOAT, póliza, revisión o impuesto aparece completo en el mes en que se pagó. Muestra la salida real de dinero."}</p>
+  <div class="grid g4"><div class="stat"><div class="k">Costo total · ${n} mes${n>1?"es":""}</div><div class="v">${money(Math.round(D.T.tot))}</div></div><div class="stat"><div class="k">Promedio mensual</div><div class="v">${money(Math.round(D.T.tot/n))}</div></div>
+   ${SERIES.map(([k,l,c])=>`<div class="stat"><div class="k"><i class="vz-dot" style="background:${c}"></i>${l}</div><div class="v">${money(Math.round(D.T[k]))}</div><div class="small muted">${D.T.tot?nf(D.T[k]/D.T.tot*100,0)+"% del total":""}</div></div>`).join("")}
+   <div class="stat"><div class="k">Galones</div><div class="v">${nf(D.T.gal,1)}</div></div>
+   ${f.eq&&D.filas[0]?`<div class="stat"><div class="k">Costo por ${u}</div><div class="v">${D.filas[0].porU?money(Math.round(D.filas[0].porU)):"—"}</div></div><div class="stat"><div class="k">${u==="hora"?"Galones por hora":"Km por galón"}</div><div class="v">${D.filas[0].rend?nf(D.filas[0].rend,1):"—"}</div></div>`:""}</div>
+  <div class="card section" style="margin-top:14px"><div class="hd"><h3>Costo por mes</h3>${leyenda()}</div>${D.T.tot?graficoMeses(D):`<p class="muted">No hay costos en este periodo.</p>`}</div>
+  ${!f.eq&&D.filas.length>1?`<div class="card section" style="margin-top:14px"><div class="hd"><h3>Costo por equipo</h3>${leyenda()}</div>${graficoEquipos(D)}${D.filas.length>12?`<p class="small muted">Se muestran los 12 equipos que más cuestan; la tabla tiene todos.</p>`:""}</div>`:""}
+  <h2 style="margin:20px 0 8px">Por equipo</h2>
+  ${D.filas.length?`<div class="tbl"><table><thead><tr><th>Equipo</th><th class="n">Combustible</th><th class="n">Mantenimiento</th><th class="n">Costos fijos</th><th class="n">Total</th><th class="n">Promedio mes</th><th class="n">Galones</th><th class="n">Recorrido</th><th class="n">Costo por km / hora</th><th class="n">Rendimiento</th></tr></thead><tbody>
+   ${D.filas.map(r=>{const h=r.e.medidor==="Horas";return`<tr class="click" data-infeq="${esc(r.id)}" tabindex="0"><td><b>${esc(r.id)}</b><div class="small muted">${esc(r.e.nombre||r.e.tipo)}</div></td><td class="n">${money(Math.round(r.comb))}</td><td class="n">${money(Math.round(r.mant))}</td><td class="n">${money(Math.round(r.fijo))}</td><td class="n"><b>${money(Math.round(r.tot))}</b></td><td class="n">${money(Math.round(r.prom))}</td><td class="n">${nf(r.gal,1)}</td><td class="n">${r.rec!=null?nf(r.rec,h?1:0)+(h?" h":" km"):"—"}</td><td class="n">${r.porU?money(Math.round(r.porU))+(h?"/h":"/km"):"—"}</td><td class="n">${r.rend?nf(r.rend,1)+(h?" gal/h":" km/gal"):"—"}</td></tr>`}).join("")}
+   <tr><td><b>Total</b></td><td class="n"><b>${money(Math.round(D.T.comb))}</b></td><td class="n"><b>${money(Math.round(D.T.mant))}</b></td><td class="n"><b>${money(Math.round(D.T.fijo))}</b></td><td class="n"><b>${money(Math.round(D.T.tot))}</b></td><td class="n"><b>${money(Math.round(D.T.tot/n))}</b></td><td class="n"><b>${nf(D.T.gal,1)}</b></td><td></td><td></td><td></td></tr></tbody></table></div>
+   <p class="small muted">Toca un equipo para ver solo ese. El recorrido sale de las lecturas de km u horómetro de los tanqueos del periodo.</p>`:`<p class="muted">No hay costos registrados en este periodo.</p>`}
+  <h2 style="margin:20px 0 8px">Por mes</h2>
+  <div class="tbl"><table><thead><tr><th>Mes</th>${SERIES.map(([,l])=>`<th class="n">${l}</th>`).join("")}<th class="n">Total</th><th class="n">Galones</th></tr></thead><tbody>${D.meses.map(m=>{const x=D.M[m];return`<tr><td>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</td>${SERIES.map(([k])=>`<td class="n">${money(Math.round(x[k]))}</td>`).join("")}<td class="n"><b>${money(Math.round(x.comb+x.mant+x.fijo))}</b></td><td class="n">${nf(x.gal,1)}</td></tr>`}).join("")}</tbody></table></div>`}
+function bindInformes(){const f=infCfg();const save=()=>{try{ls.set("inf",JSON.stringify(f))}catch(e){}render()};
+  $("#if_desde").onchange=e=>{if(e.target.value){f.desde=e.target.value;save()}};$("#if_hasta").onchange=e=>{if(e.target.value){f.hasta=e.target.value;save()}};
+  $("#if_eq").onchange=e=>{f.eq=e.target.value;save()};$("#if_dif").onchange=e=>{f.dif=e.target.checked;save()};
+  document.querySelectorAll("[data-infeq]").forEach(tr=>{const go=()=>{f.eq=tr.dataset.infeq;save();scrollTo(0,0)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});
+  const tip=$("#vzTip")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"vzTip",className:"vz-tip"}));tip.hidden=true;
+  document.querySelectorAll("[data-tip]").forEach(el=>{const show=ev=>{tip.innerHTML=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect();const w=tip.offsetWidth;let x=r.left+r.width/2-w/2;x=Math.max(8,Math.min(innerWidth-w-8,x));tip.style.left=x+"px";tip.style.top=(r.top+scrollY-tip.offsetHeight-8>scrollY?r.top+scrollY-tip.offsetHeight-8:r.bottom+scrollY+8)+"px"};
+    el.addEventListener("mouseenter",show);el.addEventListener("focus",show);el.addEventListener("click",show);el.addEventListener("mouseleave",()=>tip.hidden=true);el.addEventListener("blur",()=>tip.hidden=true)});
+  $("#bXlsInf").onclick=async()=>{try{const X=await cargarXLSX();const D=datosInforme();
+    const h1=D.filas.map(r=>({"Equipo":r.id,"Descripción":r.e.nombre||r.e.tipo,"Combustible":Math.round(r.comb),"Mantenimiento":Math.round(r.mant),"Costos fijos":Math.round(r.fijo),"Total":Math.round(r.tot),"Promedio mensual":Math.round(r.prom),"Galones":+r.gal.toFixed(1),"Recorrido":r.rec??"","Unidad":r.e.medidor==="Horas"?"horas":"km","Costo por km/hora":r.porU?Math.round(r.porU):"","Rendimiento":r.rend?+r.rend.toFixed(1):""}));
+    const h2=D.meses.map(m=>{const x=D.M[m];return{"Mes":MESES[+m.slice(5)-1]+" "+m.slice(0,4),"Combustible":Math.round(x.comb),"Mantenimiento":Math.round(x.mant),"Costos fijos":Math.round(x.fijo),"Total":Math.round(x.comb+x.mant+x.fijo),"Galones":+x.gal.toFixed(1)}});
+    const h3=[];D.filas.forEach(r=>D.meses.forEach(m=>{const x=r.mes[m];if(x)h3.push({"Equipo":r.id,"Mes":m,"Combustible":Math.round(x.comb),"Mantenimiento":Math.round(x.mant),"Costos fijos":Math.round(x.fijo),"Total":Math.round(x.comb+x.mant+x.fijo)})}));
+    const info=[{"Informe":"Costos de la flota SERSAN","Desde":D.f.desde,"Hasta":D.f.hasta,"Equipo":D.f.eq||"Todos","Costos fijos":D.f.dif?"Diferidos mes a mes":"En el mes de pago"}];
+    const wb=X.utils.book_new();[[h1,"Por equipo"],[h2,"Por mes"],[h3,"Equipo y mes"],[info,"Filtros"]].forEach(([rows,name])=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{"Sin datos":""}]);const ks=Object.keys(rows[0]||{});ws["!cols"]=ks.map(k=>({wch:Math.min(40,Math.max(k.length,...rows.map(r=>String(r[k]??"").length))+2)}));X.utils.book_append_sheet(wb,ws,name)});
+    X.writeFile(wb,"Informe_costos_SERSAN_"+D.f.desde+"_a_"+D.f.hasta+".xlsx");toast("Informe descargado")}catch(e){toast(e.message||"No se pudo generar el Excel")}}}
 /* ---------- AJUSTES ---------- */
 function vAjustes(){
   if(!S.canEdit)return`<div class="notice">Solo el administrador puede cambiar los ajustes.</div>`;
@@ -1311,10 +1400,10 @@ function bind(r){
   if(eqR&&r==="mant-eq-plan")bindPlanes();
   if(eqR&&r==="mant-equipo"){const bx=$("#bXlsEq");if(bx)bx.onclick=()=>exportarMant(null,eqSel())}
   if(r==="mant-resumen")bindResumenMant();
-  if(r==="mant-docs")bindDocs();
-  if(r==="mant-costos")bindCostos();
+  if(eqR&&r==="mant-eq-docs"){bindDocs();document.querySelectorAll("tr[data-dopen]").forEach(tr=>{tr.onclick=()=>abrirDoc(tr.dataset.dopen);tr.onkeydown=e=>{if(e.key==="Enter")abrirDoc(tr.dataset.dopen)}})}
+  if(r==="informes")bindInformes();
   if(eqR&&r==="mant-equipo")bindFichaDocs(eqSel());
-  if(r==="inicio")document.querySelectorAll("[data-hvdoc]").forEach(tr=>{const go=()=>{ls.set("hvEq",tr.dataset.hvdoc);location.hash="#mant-equipo"};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});
+  if(r==="inicio")document.querySelectorAll("[data-hvdoc]").forEach(tr=>{const go=()=>{ls.set("hvEq",tr.dataset.hvdoc);location.hash="#mant-eq-docs"};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});
   if(eqR&&r==="mant-eq-cert")bindCert(eqSel());
   document.querySelectorAll("#app tr[data-mid]").forEach(tr=>{const o=()=>abrirMant(tr.dataset.mid);tr.onclick=o;tr.onkeydown=e=>{if(e.key==="Enter")o()}});
   if(r==="ajustes")bindAjustes();

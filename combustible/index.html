@@ -181,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · Z</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · AA</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -1144,13 +1144,14 @@ const esPublico=fi=>/p[uú]blic/i.test(fi&&fi.clase||"");
 function rtmPrimera(id){const fi=fichaDe(id);if(!fi||!fi.fechaMatricula||!fi.clase)return null;const d=new Date(fi.fechaMatricula+"T12:00:00");d.setFullYear(d.getFullYear()+(esPublico(fi)?2:5));return{fecha:d.toISOString().slice(0,10),anios:esPublico(fi)?2:5,pub:esPublico(fi)}}
 function rtmVirtual(id){const r=rtmPrimera(id);if(!r||docsReg().some(d=>d.equipo===id&&d.tipo==="RTM"))return null;return{id:"__rtm_"+id,equipo:id,tipo:"RTM",vence:r.fecha,obs:"Primera revisión calculada desde la fecha de matrícula",virtual:true}}
 /* costos fijos de documentos (SOAT, RTM, pólizas, impuestos) */
-const COSTO_GRUPOS=[["SOAT","SOAT",["SOAT"]],["RTM","Tecnomecánica",["RTM"]],["POL","Pólizas",["RC","PR"]],["IMP","Impuestos",["IMP"]],["OTR","Otros",["TO","OTRO"]]];
+const COSTO_GRUPOS=[["SOAT","SOAT",["SOAT"]],["RTM","Tecnomecánica",["RTM"]],["POL","Pólizas",["RC","PR"]],["IMP","Impuestos",["IMP"]],["ADM","Administración",[]],["OTR","Otros",["TO","OTRO"]]];
 function mesesVig(d){if(d.expedicion&&d.vence){const a=new Date(d.expedicion+"T12:00:00"),b=new Date(d.vence+"T12:00:00");const m=Math.round((b-a)/(864e5*30.44));if(m>=1&&m<=60)return m}return 12}
 function costosEq(id){const a=docsActuales(id);const g={};let anual=0,mes=0,est=false,falta=[];
   COSTO_GRUPOS.forEach(([k,,tipos])=>{g[k]={anual:0,mes:0,est:false,docs:[]}});
-  Object.values(a).forEach(d=>{const k=(COSTO_GRUPOS.find(x=>x[2].includes(d.tipo))||COSTO_GRUPOS[4])[0];g[k].docs.push(d);
+  Object.values(a).forEach(d=>{const k=(COSTO_GRUPOS.find(x=>x[2].includes(d.tipo))||["OTR"])[0];g[k].docs.push(d);
     if(d.valor>0){const mv=mesesVig(d);const m=d.valor/mv;g[k].mes+=m;g[k].anual+=m*12;mes+=m;anual+=m*12;if(d.valorEstimado){g[k].est=true;est=true}}
     else if(d.tipo!=="TO"&&!(d.tipo==="RTM"&&diasA(d.vence)>400)&&!/no aplica|incluid|no se le/i.test(d.obs||""))falta.push(docNombre(d))});
+  const eq=eqById(id);if(eq&&eq.admMensual>0){const v=eq.admMensual;g.ADM.mes+=v;g.ADM.anual+=v*12;mes+=v;anual+=v*12}
   const prox=Object.values(a).filter(d=>d.vence&&diasA(d.vence)>=0&&diasA(d.vence)<=365&&d.tipo!=="TO").sort((x,y)=>x.vence.localeCompare(y.vence));
   return{g,anual,mes,est,falta,prox,pagos12:prox.reduce((t,d)=>t+(d.valor||0),0)}}
 const monEst=(v,est)=>v>0?(est?"≈ ":"")+money(Math.round(v)):`<span class="muted">—</span>`;
@@ -1174,14 +1175,15 @@ function bindCostos(){document.querySelectorAll("[data-hvc]").forEach(tr=>{const
     const wb=X.utils.book_new();[[h,"Costo por vehículo"],[d,"Detalle documentos"]].forEach(([rows,name])=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{"Sin datos":""}]);const ks=Object.keys(rows[0]||{});ws["!cols"]=ks.map(k=>({wch:Math.min(40,Math.max(k.length,...rows.map(r=>String(r[k]??"").length))+2)}));X.utils.book_append_sheet(wb,ws,name)});
     X.writeFile(wb,"Costos_fijos_flota_SERSAN_"+today()+".xlsx");toast("Informe descargado")}catch(e){toast(e.message||"No se pudo generar el Excel")}}}
 async function importarCostos(file){const j=JSON.parse(await file.text());let n=0,nuevos=0;const sinEq=[];
-  for(const c of (j.costos||[])){const e=eqById(c.equipo);if(!e){sinEq.push(c.equipo);continue}const a=docsActuales(c.equipo)[c.tipo];
+  for(const c of (j.costos||[])){const e=eqById(c.equipo);if(!e){sinEq.push(c.equipo);continue}
+    if(c.tipo==="ADM"){await S.db.doc("equipos/"+e._doc).update({admMensual:c.valor?Math.round(c.valor):null,admDesde:c.desde||null});n++;continue}const a=docsActuales(c.equipo)[c.tipo];
     const up={editado:new Date().toISOString(),editadoPor:S.email};if("valor" in c){up.valor=c.valor==null?null:Math.round(c.valor);up.valorEstimado=!!c.estimado}if(c.obs!=null)up.obs=c.obs;if(c.vence)up.vence=c.vence;
     if(a){await S.db.doc("documentos/"+a.id).update(up);n++}
     else if(c.crear){await S.db.collection("documentos").add({equipo:c.equipo,tipo:c.tipo,nombre:null,numero:"",entidad:c.entidad||"",expedicion:c.expedicion||null,vence:c.vence||null,centro:e.centro,soporte:null,creado:new Date().toISOString(),creadoPor:S.email,...up});nuevos++}}
   return{n,nuevos,sinEq}}
 function vEqDocs(id){if(S.docsErr)return vDocs(id);const c=costosEq(id);const a=Object.values(docsActuales(id)).filter(d=>!d.virtual).sort((x,y)=>DOC_MATRIZ.indexOf(x.tipo)-DOC_MATRIZ.indexOf(y.tipo));
   return`<div class="card section" style="margin-bottom:14px"><div class="hd"><h3>Documentos de ${esc(id)}: vencimiento y costo</h3><div class="flags"><span class="pill p-mut">${monEst(c.mes,c.est)} al mes</span><span class="pill p-mut">${monEst(c.anual,c.est)} al año</span></div></div>
-   ${a.length?`<div class="dl">${a.map(d=>{const st=docEstado(d);return`<div class="dl-r click" data-dopen="${esc(d.id)}" tabindex="0" role="button"><div><div class="dl-n">${esc(docNombre(d))} <span class="pill ${st.cls}">${st.estado}</span></div><div class="dl-v">Vence <b>${fmtFecha(d.vence)}</b> · ${esc(diasTxt(st.dias))}</div>${d.obs&&!d.valor?`<div class="small muted">${esc(d.obs)}</div>`:""}</div><div class="dl-c">${d.valor?`<b>${monEst(d.valor,d.valorEstimado)}</b><div class="small muted">${monEst(d.valor/mesesVig(d),d.valorEstimado)} al mes</div>`:`<span class="muted">Sin valor</span>`}</div></div>`}).join("")}</div>`:`<p class="muted">Sin documentos registrados.</p>`}
+   ${a.length?`<div class="dl">${a.map(d=>{const st=docEstado(d);return`<div class="dl-r click" data-dopen="${esc(d.id)}" tabindex="0" role="button"><div><div class="dl-n">${esc(docNombre(d))} <span class="pill ${st.cls}">${st.estado}</span></div><div class="dl-v">Vence <b>${fmtFecha(d.vence)}</b> · ${esc(diasTxt(st.dias))}</div>${d.obs&&!d.valor?`<div class="small muted">${esc(d.obs)}</div>`:""}</div><div class="dl-c">${d.valor?`<b>${monEst(d.valor,d.valorEstimado)}</b><div class="small muted">${monEst(d.valor/mesesVig(d),d.valorEstimado)} al mes</div>`:`<span class="muted">Sin valor</span>`}</div></div>`}).join("")}${(()=>{const e=eqById(id);return e&&e.admMensual>0?`<div class="dl-r"><div><div class="dl-n">Administración mensual <span class="pill p-mut">MENSUAL</span></div><div class="dl-v">Se paga cada mes${e.admDesde?" desde "+esc(mesLabel(e.admDesde)):""}</div><div class="small muted">Se cambia en Ajustes → Equipos → Editar.</div></div><div class="dl-c"><b>${money(e.admMensual)}</b><div class="small muted">al mes</div></div></div>`:""})()}</div>`:`<p class="muted">Sin documentos registrados.</p>`}
    ${c.est?`<p class="small muted" style="margin:6px 0 0">≈ = valor estimado. Toca el documento para poner el valor real.</p>`:""}${c.falta.length?`<p class="small" style="color:var(--warn);margin:6px 0 0">Falta el valor de: ${esc(c.falta.join(", "))}</p>`:""}</div>`+vDocs(id)}
 /* ficha del vehículo en la hoja de vida */
 const FICHA_CAMPOS=[["clase","Servicio (público / particular)"],["marca","Marca"],["linea","Línea"],["modelo","Modelo (año)"],["color","Color"],["vin","Número VIN / chasis"],["motor","Número de motor"],["licencia","Licencia de tránsito"],["matricula","Matrícula"],["fechaMatricula","Fecha de matrícula"],["tarjetaOp","Tarjeta de operación N.º"],["propietario","Propietario"],["propDoc","Cédula o NIT del propietario"],["propTel","Teléfono del propietario"],["afiliada","Empresa afiliada"],["afiliadaTel","Teléfono empresa afiliada"],["ingreso","Fecha de ingreso o verificación"]];
@@ -1258,6 +1260,7 @@ function datosInforme(){const f=infCfg();const meses=[];for(let m=f.desde;m<=f.h
   S.mant.forEach(m=>{if(!ids.has(m.equipo)||!m.fecha)return;const ym=m.fecha.slice(0,7);if(inM(ym))addE(m.equipo,ym,"mant",totalMant(m)||0)});
   docsReg().forEach(d=>{if(!ids.has(d.equipo)||!(d.valor>0)||!d.vence)return;const n=mesesVig(d);const ini=d.expedicion||(()=>{const x=new Date(d.vence+"T12:00:00");x.setMonth(x.getMonth()-n);return x.toISOString().slice(0,10)})();const y0=ini.slice(0,7);
     if(f.dif){for(let k=0;k<n;k++){const ym=ymAdd(y0,k);if(inM(ym))addE(d.equipo,ym,"fijo",d.valor/n)}}else if(inM(y0))addE(d.equipo,y0,"fijo",d.valor)});
+  eqs.forEach(e=>{if(!(e.admMensual>0))return;meses.forEach(ym=>{if(!e.admDesde||ym>=e.admDesde)addE(e.id,ym,"fijo",e.admMensual)})});
   const filas=eqs.map(e=>{const r=E[e.id]||{id:e.id,comb:0,mant:0,fijo:0,gal:0,lect:[],mes:{}};const tot=r.comb+r.mant+r.fijo;const rec=r.lect.length>1?Math.max(...r.lect)-Math.min(...r.lect):null;
     return{...r,e,tot,prom:tot/meses.length,rec,porU:rec>0?tot/rec:null,rend:rec>0&&r.gal>0?(e.medidor==="Horas"?r.gal/rec:rec/r.gal):null}}).filter(r=>r.tot>0||f.eq).sort((a,b)=>b.tot-a.tot);
   const T={comb:0,mant:0,fijo:0,gal:0};meses.forEach(m=>{T.comb+=M[m].comb;T.mant+=M[m].mant;T.fijo+=M[m].fijo;T.gal+=M[m].gal});T.tot=T.comb+T.mant+T.fijo;
@@ -1272,11 +1275,11 @@ function graficoMeses(D){const mx=niceMax(Math.max(...D.meses.map(m=>D.M[m].comb
 function graficoEquipos(D){const l=D.filas.filter(r=>r.tot>0).slice(0,12);if(!l.length)return"";const mx=Math.max(...l.map(r=>r.tot));
   return`<div class="vz-h">${l.map(r=>`<div class="vz-hrow" tabindex="0" data-tip="${esc(`<b>${r.id}</b>`+SERIES.map(([k,lb,c])=>`<div><i style="background:${c}"></i>${lb}: ${money(Math.round(r[k]))}</div>`).join("")+`<div><b>Total: ${money(Math.round(r.tot))}</b> · ${money(Math.round(r.prom))} al mes</div>`)}"><span class="vz-hl">${esc(r.id)}</span><div class="vz-hbar"><div class="vz-hstack" style="width:${r.tot/mx*100}%">${SERIES.map(([k,,c])=>r[k]>0?`<div style="flex:${r[k]};background:${c}"></div>`:"").join("")}</div></div><span class="vz-hv">${mCorto(r.tot)}</span></div>`).join("")}</div>`}
 function vInformes(){const D=datosInforme();const f=D.f;const eqs=eqCentro().slice().sort((a,b)=>a.id.localeCompare(b.id));const n=D.meses.length;const u=f.eq&&eqById(f.eq)&&eqById(f.eq).medidor==="Horas"?"hora":"km";
-  return`<h1>Informes</h1><p class="muted" style="margin:4px 0 12px">Cuánto cuesta cada equipo sumando combustible, mantenimiento y costos fijos (SOAT, tecnomecánica, pólizas e impuestos).</p>
+  return`<h1>Informes</h1><p class="muted" style="margin:4px 0 12px">Cuánto cuesta cada equipo sumando combustible, mantenimiento y costos fijos (SOAT, tecnomecánica, pólizas, impuestos y administración).</p>
   <div class="row" style="margin-bottom:12px;align-items:flex-end"><label class="f" style="flex:0 1 150px">Desde<input type="month" id="if_desde" value="${f.desde}"></label><label class="f" style="flex:0 1 150px">Hasta<input type="month" id="if_hasta" value="${f.hasta}"></label>
    <label class="f" style="flex:1 1 180px;max-width:260px">Equipo<select id="if_eq"><option value="">Todos${S.centro?" ("+esc(centroNombre(S.centro))+")":""}</option>${eqs.map(e=>`<option ${f.eq===e.id?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
    <label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" id="if_dif" ${f.dif?"checked":""}> Diferir costos fijos mes a mes</label><span class="spacer"></span><button class="btn" type="button" id="bXlsInf" style="align-self:end">Exportar a Excel</button></div>
-  <p class="small muted" style="margin:0 0 12px">${f.dif?"<b>Diferidos:</b> cada SOAT, póliza, revisión o impuesto se reparte entre los meses que cubre (normalmente 12). Sirve para ver el costo real de tener el equipo.":"<b>Sin diferir:</b> cada SOAT, póliza, revisión o impuesto aparece completo en el mes en que se pagó. Muestra la salida real de dinero."}</p>
+  <p class="small muted" style="margin:0 0 12px">${f.dif?"<b>Diferidos:</b> cada SOAT, póliza, revisión o impuesto se reparte entre los meses que cubre (normalmente 12). Sirve para ver el costo real de tener el equipo. La administración mensual de las busetas siempre va en su mes.":"<b>Sin diferir:</b> cada SOAT, póliza, revisión o impuesto aparece completo en el mes en que se pagó; la administración mensual, en cada mes. Muestra la salida real de dinero."}</p>
   <div class="grid g4"><div class="stat"><div class="k">Costo total · ${n} mes${n>1?"es":""}</div><div class="v">${money(Math.round(D.T.tot))}</div></div><div class="stat"><div class="k">Promedio mensual</div><div class="v">${money(Math.round(D.T.tot/n))}</div></div>
    ${SERIES.map(([k,l,c])=>`<div class="stat"><div class="k"><i class="vz-dot" style="background:${c}"></i>${l}</div><div class="v">${money(Math.round(D.T[k]))}</div><div class="small muted">${D.T.tot?nf(D.T[k]/D.T.tot*100,0)+"% del total":""}</div></div>`).join("")}
    <div class="stat"><div class="k">Galones</div><div class="v">${nf(D.T.gal,1)}</div></div>
@@ -1339,6 +1342,7 @@ function vAjustes(){
    <label class="f">Combustible<select id="e_comb" data-keep><option value="">—</option>${Object.keys(c.precios).map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
    <label class="f">Centro<select id="e_centro" data-keep>${c.centros.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}</select></label>
    <label class="f">Conductor habitual<select id="e_cond" data-keep><option value="">—</option>${c.conductores.map(x=>`<option>${esc(x.nombre)}</option>`).join("")}</select></label>
+   <label class="f">Administración mensual (COP)<input id="e_adm" data-keep inputmode="numeric" placeholder="Solo si paga administración"></label>
    <label class="f">Se usa para<select id="e_uso" data-keep><option value="Ambos">Tanqueo y mantenimiento (vehículos y máquinas)</option><option value="Tanqueo">Solo tanqueo (grupo de equipos menores)</option><option value="Mantenimiento">Solo mantenimiento (equipo con código interno)</option></select></label>
    <label class="f" id="e_grp_l">Grupo de tanqueo al que pertenece<select id="e_grp" data-keep><option value="">—</option>${grupos.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select><span class="h">Solo para equipos de mantenimiento que tanquean dentro de un grupo.</span></label></div>
    <div id="e_err" class="notice bad" hidden></div><div class="row end"><button class="btn primary" type="submit">Guardar equipo</button></div>
@@ -1364,7 +1368,7 @@ function bindAjustes(){
   const syncGrp=()=>{$("#e_grp_l").style.display=$("#e_uso").value==="Mantenimiento"?"":"none"};if($("#e_uso")){$("#e_uso").onchange=syncGrp;syncGrp()}
   document.querySelectorAll("[data-editeq]").forEach(b=>b.onclick=()=>{const e=S.equipos.find(x=>x._doc===b.dataset.editeq);if(!e)return;
     const setv=(sel,v)=>{const el=$(sel);if(!el)return;if(el.tagName==="SELECT"&&v&&![...el.options].some(o=>(o.value||o.text)===v))el.add(new Option(v,v));el.value=v??""};
-    setv("#e_id",e.id);setv("#e_nom",e.nombre||"");setv("#e_tipo",e.tipo);setv("#e_med",e.medidor);setv("#e_comb",e.combustible||"");setv("#e_centro",e.centro);setv("#e_cond",e.conductor||"");setv("#e_uso",usoEq(e));setv("#e_grp",e.grupoTanqueo||"");syncGrp();
+    setv("#e_id",e.id);setv("#e_nom",e.nombre||"");setv("#e_tipo",e.tipo);setv("#e_med",e.medidor);setv("#e_comb",e.combustible||"");setv("#e_centro",e.centro);setv("#e_cond",e.conductor||"");setv("#e_uso",usoEq(e));setv("#e_grp",e.grupoTanqueo||"");setv("#e_adm",e.admMensual||"");syncGrp();
     $("#fEqN").scrollIntoView({behavior:"smooth",block:"start"});$("#e_nom").focus();toast("Editando "+e.id+": cambia lo que necesites y toca Guardar equipo")});
   const fr=$("#fRen");if(fr)fr.addEventListener("submit",async ev=>{ev.preventDefault();const o=$("#rn_old").value,n=$("#rn_new").value.trim().toUpperCase().replace(/\s+/g," ");const b=$("#rn_btn");
     if(!o||!n||!/^[A-Z0-9 ._-]+$/.test(n))return toast("Escoge el equipo y escribe la placa correcta");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="¿Cambiar "+o+" → "+n+"?";return}
@@ -1378,7 +1382,7 @@ function bindAjustes(){
   $("#e_id").addEventListener("change",()=>{const e=eqById($("#e_id").value.trim().toUpperCase());if(e){$("#e_nom").value=e.nombre||"";$("#e_tipo").value=e.tipo;$("#e_med").value=e.medidor;$("#e_comb").value=e.combustible||"";$("#e_centro").value=e.centro;$("#e_cond").value=e.conductor||""}});
   $("#fEqN").addEventListener("submit",async e=>{e.preventDefault();const id=$("#e_id").value.trim().toUpperCase().replace(/\s+/g," ");const err=$("#e_err");err.hidden=true;
     if(!id||!/^[A-Z0-9 ._-]+$/.test(id)){err.textContent="Escribe la placa o código (letras, números, espacios o guiones).";err.hidden=false;return}
-    try{await S.db.collection("equipos").doc(id.replace(/ /g,"_")).set({codigo:id,nombre:$("#e_nom").value.trim(),tipo:$("#e_tipo").value,medidor:$("#e_med").value,combustible:$("#e_comb").value||null,centro:$("#e_centro").value,conductor:$("#e_cond").value||null,uso:$("#e_uso").value,grupoTanqueo:$("#e_uso").value==="Mantenimiento"&&$("#e_grp").value||null,activo:(eqById(id)||{}).activo!==false});toast("Equipo guardado");["#e_id","#e_nom"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
+    try{await S.db.collection("equipos").doc(id.replace(/ /g,"_")).set({codigo:id,nombre:$("#e_nom").value.trim(),tipo:$("#e_tipo").value,medidor:$("#e_med").value,combustible:$("#e_comb").value||null,centro:$("#e_centro").value,conductor:$("#e_cond").value||null,uso:$("#e_uso").value,grupoTanqueo:$("#e_uso").value==="Mantenimiento"&&$("#e_grp").value||null,admMensual:int($("#e_adm").value)||null,admDesde:(eqById(id)||{}).admDesde||null,activo:(eqById(id)||{}).activo!==false});toast("Equipo guardado");["#e_id","#e_nom","#e_adm"].forEach(s=>$(s).value="")}catch(x){err.textContent=dbErr(x);err.hidden=false}});
   document.querySelectorAll("[data-act]").forEach(cb=>cb.addEventListener("change",async()=>{const e=eqById(cb.dataset.act);try{await S.db.doc("equipos/"+e._doc).update({activo:cb.checked})}catch(x){toast(dbErr(x))}}));
 }
 

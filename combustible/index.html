@@ -181,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-04 · AA</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-08 · AB</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -245,10 +245,17 @@ function lecturaActual(eqId){
   let best=null,fecha=null;
   S.tanqueos.forEach(t=>{if(t.equipo===eqId&&t.lectura!=null&&(best==null||t.lectura>best)){best=t.lectura;fecha=t.fecha}});
   S.mant.forEach(m=>{if(m.equipo===eqId&&m.lectura!=null&&(best==null||m.lectura>best)){best=m.lectura;fecha=m.fecha}});
-  {const e=eqById(eqId);if(e&&e.ultimaLectura!=null&&(best==null||e.ultimaLectura>best)){best=e.ultimaLectura;fecha=e.ultimaFecha||null}}
+  {const e=eqById(eqId);if(S.rol!=="admin"&&e&&e.ultimaLectura!=null&&(best==null||e.ultimaLectura>best)){best=e.ultimaLectura;fecha=e.ultimaFecha||null}}
   S.planes.forEach(p=>{if(p.equipo===eqId&&p.lecturaReportada!=null&&(best==null||p.lecturaReportada>best)){best=p.lecturaReportada;fecha=p.fechaReportada||null}});
   return {lectura:best,fecha};
 }
+/* recalcula la última lectura guardada en el equipo a partir de los tanqueos y mantenimientos actuales */
+async function recalcLectura(eqId){const e=eqById(eqId);if(!e)return;const fs=FAPP.firestore();let best=null,fecha=null;
+  for(const c of ["tanqueos","mantenimientos"]){const q=await fs.collection(P+c).where("equipo","==",eqId).get();q.docs.forEach(d=>{const x=d.data();if(x.lectura!=null&&x.lectura!==""&&(best==null||+x.lectura>best)){best=+x.lectura;fecha=x.fecha||null}})}
+  if((e.ultimaLectura??null)!==best)await S.db.doc("equipos/"+e._doc).update({ultimaLectura:best,ultimaFecha:fecha})}
+function repararLecturas(){if(S.rol!=="admin"||!S.loaded.tanqueos||!S.loaded.mantenimientos||!S.loaded.equipos)return;const hecho=S.lectRep||(S.lectRep=new Set());
+  S.equipos.forEach(e=>{if(e.ultimaLectura==null)return;let best=null;S.tanqueos.concat(S.mant).forEach(x=>{if(x.equipo===e.id&&x.lectura!=null&&x.lectura!==""&&(best==null||+x.lectura>best))best=+x.lectura});
+    const k=e._doc+":"+e.ultimaLectura+":"+best;if(best!==e.ultimaLectura&&!hecho.has(k)){hecho.add(k);S.db.doc("equipos/"+e._doc).update({ultimaLectura:best,ultimaFecha:null}).catch(x=>console.warn("lectura",x))}})}
 function estadoPlan(p){
   const pre=cfg().preaviso||0.9;let usado=null,act=null;
   if(p.unidad==="Días"){if(p.baseFecha){usado=Math.floor((new Date(today())-new Date(p.baseFecha))/864e5)}}
@@ -311,7 +318,7 @@ function renderApp(){
   sel.value=S.centro;
   const app=$("#app");
   if(false){app.innerHTML=`<div class="card section"><h2>No se pudo abrir la base de datos</h2><p class="muted">Para registrar y ver tanqueos hay que abrir este aplicativo con una cuenta de Claude que tenga acceso. Si ya iniciaste sesión, recarga la página.</p></div>`;return}
-  derivar();
+  derivar();repararLecturas();
   let html="";
   if(S.slow&&!S.loaded.tanqueos)html+=`<div class="notice warn" style="margin-bottom:12px">Los datos están tardando en llegar. Revisa la conexión; la página seguirá intentando.</div>`;
   const av=S.rol==="admin"?avisosPlanes():S.rol==="conductor"?avisosPlanes().filter(x=>misEquipos().includes(x.p.equipo)):[];const navM=document.querySelector('[data-nav="mant"]');navM.textContent="Mantenimiento"+(av.length?" ("+av.length+")":"");
@@ -583,9 +590,9 @@ function abrirTanqueo(id){
     fv.addEventListener("submit",async e=>{e.preventDefault();const bt=fv.querySelector("button[type=submit]");bt.disabled=true;try{const fx={};const ref=t.equipo+"-"+t.fecha;
       const cambio=num($("#v_lect").value)!==(t.lectura??null)||num($("#v_gal").value)!==(t.galones??null)||int($("#v_val").value)!==(t.valor??null)||$("#v_eq").value!==t.equipo||$("#v_fecha").value!==t.fecha||$("#v_hora").value!==t.hora||$("#v_cond").value!==t.conductor;
       let est=$("#v_est").value;if(cambio&&est===t.validacion&&(est==="Pendiente"||est==="Revisar"))est="Corregido";
-      await S.db.doc("tanqueos/"+t.id).update({...fx,editadoPor:S.email,fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:est,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});toast("Tanqueo corregido"+(est==="Corregido"?" (queda como Corregido)":""));cerrarModal()}catch(x){toast(dbErr(x));bt.disabled=false}});
+      await S.db.doc("tanqueos/"+t.id).update({...fx,editadoPor:S.email,fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:est,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});[t.equipo,$("#v_eq").value].filter((x,i,a)=>a.indexOf(x)===i).forEach(id=>recalcLectura(id).catch(x=>console.warn("lectura",x)));toast("Tanqueo corregido"+(est==="Corregido"?" (queda como Corregido)":""));cerrarModal()}catch(x){toast(dbErr(x));bt.disabled=false}});
     $("#v_del").onclick=()=>$("#v_conf").hidden=false;
-    $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
+    $("#v_del2").onclick=async()=>{try{await S.db.doc("tanqueos/"+t.id).delete();recalcLectura(t.equipo).catch(x=>console.warn("lectura",x));toast("Registro borrado");cerrarModal()}catch(x){toast(dbErr(x))}};
   }
 }
 

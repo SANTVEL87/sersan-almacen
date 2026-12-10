@@ -181,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-10 · AD</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-10 · AE</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -198,7 +198,9 @@ const nf=(v,d=0)=>v==null||v===""||isNaN(v)?"—":Number(v).toLocaleString("es-C
 const money=v=>v==null||v===""||isNaN(v)?"—":"$"+Number(v).toLocaleString("es-CO",{maximumFractionDigits:0});
 const num=v=>{if(v==null)return null;const s=String(v).trim().replace(/\s/g,"");if(!s)return null;
   // acepta 14,557 o 14.557 como decimales en galones; en valores enteros se quita separador de miles en el campo respectivo
-  const n=Number(s.replace(",","."));return isNaN(n)?null:n;};
+  let x=s;if(x.includes(",")&&x.includes(".")){x=x.lastIndexOf(",")>x.lastIndexOf(".")?x.replace(/\./g,"").replace(",","."):x.replace(/,/g,"")}else if((x.match(/[.,]/g)||[]).length>1){x=x.replace(/[.,]/g,"")}else x=x.replace(",",".");
+  const n=Number(x);return isNaN(n)?null:n;};
+const GAL_MAX=200;
 const int=v=>{if(v==null)return null;const s=String(v).replace(/[^\d]/g,"");return s?Number(s):null;};
 const ls={get(k){try{return localStorage.getItem("sersan:"+k)}catch(e){return null}},set(k,v){try{localStorage.setItem("sersan:"+k,v)}catch(e){}}};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -231,6 +233,7 @@ function derivar(){
       by[e]=t.lectura;
     }
     const ref=cfg().precios[t.combustible];
+    if(t.galones>GAL_MAX)d.flags.push(["bad","Galones fuera de lo normal ("+nf(t.galones,1)+")"]);
     if(d.ppg&&ref&&Math.abs(d.ppg-ref)>(cfg().tolerancia||5))d.flags.push(["warn","Precio "+money(d.ppg)+"/gal (ref. "+money(ref)+")"]);
     if(t.registradoEn&&t.registradoEn.toDate&&!t.horaManual){const srv=t.registradoEn.toDate();const loc=new Date(t.fecha+"T"+(t.hora||"00:00"));const dif=Math.round(Math.abs(srv-loc)/60000);if(dif>30)d.flags.push(["warn","Hora del celular difiere "+(dif>=120?Math.round(dif/60)+" h":dif+" min")+" del servidor"])}
     if(t.historico){}
@@ -439,6 +442,7 @@ function bindTanqueo(){
     const sur=e&&esSurtidor(e.centro);const f1=$("#t_f1").files[0],f2=sl?null:$("#t_f2").files[0],f3=sl||!sur?null:$("#t_f3").files[0],sin=$("#t_sinfoto").checked;
     const faltan=[];if(!d.fecha)faltan.push("fecha");if(!d.hora)faltan.push("hora");if(!d.conductor)faltan.push("conductor");if(!e)faltan.push("placa o equipo");const na=e&&e.medidor==="N/A";if(na)d.lectura=null;if(!na&&d.lectura==null)faltan.push(e&&e.medidor==="Horas"?"horómetro":"kilometraje");
     if(!sl){if(!(d.galones>0))faltan.push("galones");if(!(d.valor>0))faltan.push("valor")}
+    if(!sl&&d.galones>GAL_MAX)faltan.push("revisar los galones: "+nf(d.galones,1)+" es demasiado (¿digitaste el "+(e&&e.medidor==="Horas"?"horómetro":"kilometraje")+" en galones?)");
     if(!sin){if(!na&&!f1)faltan.push("foto del "+(e&&e.medidor==="Horas"?"horómetro":"kilometraje"));if(!sl&&!f2)faltan.push("foto de la factura");if(!sl&&sur&&!f3)faltan.push("foto del surtidor")}
     else if(!d.observaciones)faltan.push("observaciones (explica por qué falta la foto)");
     if(faltan.length){err.textContent="Falta: "+faltan.join(", ")+".";err.hidden=false;return}
@@ -591,7 +595,7 @@ function abrirTanqueo(id){
     catch(x){msg.style.color="var(--bad)";msg.textContent=(x&&x.message&&!x.code?x.message:dbErr(x))+(/imagen válida/.test(x&&x.message||"")?" Si es una foto de iPhone (HEIC), envíala como JPG o toma una captura de pantalla de la foto.":"")}
     inp.value=""}));
   const fv=$("#fVal");if(fv){
-    fv.addEventListener("submit",async e=>{e.preventDefault();const bt=fv.querySelector("button[type=submit]");bt.disabled=true;try{const fx={};const ref=t.equipo+"-"+t.fecha;
+    fv.addEventListener("submit",async e=>{e.preventDefault();const bt=fv.querySelector("button[type=submit]");bt.disabled=true;try{const fx={};const ref=t.equipo+"-"+t.fecha;if(num($("#v_gal").value)>GAL_MAX){toast("Revisa los galones: "+nf(num($("#v_gal").value),1)+" es demasiado");bt.disabled=false;return}
       const cambio=num($("#v_lect").value)!==(t.lectura??null)||num($("#v_gal").value)!==(t.galones??null)||int($("#v_val").value)!==(t.valor??null)||$("#v_eq").value!==t.equipo||$("#v_fecha").value!==t.fecha||$("#v_hora").value!==t.hora||$("#v_cond").value!==t.conductor;
       let est=$("#v_est").value;if(cambio&&est===t.validacion&&(est==="Pendiente"||est==="Revisar"))est="Corregido";
       await S.db.doc("tanqueos/"+t.id).update({...fx,editadoPor:S.email,fecha:$("#v_fecha").value||t.fecha,hora:$("#v_hora").value||t.hora,equipo:$("#v_eq").value,conductor:$("#v_cond").value,combustible:$("#v_comb").value||null,...(()=>{const e=eqById($("#v_eq").value);return e?{medidor:e.medidor,tipo:e.tipo,centro:e.centro}:{}})(),validacion:est,lectura:num($("#v_lect").value),galones:num($("#v_gal").value),valor:int($("#v_val").value),observaciones:$("#v_obs").value.trim(),editado:new Date().toISOString()});[t.equipo,$("#v_eq").value].filter((x,i,a)=>a.indexOf(x)===i).forEach(id=>recalcLectura(id).catch(x=>console.warn("lectura",x)));toast("Tanqueo corregido"+(est==="Corregido"?" (queda como Corregido)":""));cerrarModal()}catch(x){toast(dbErr(x));bt.disabled=false}});

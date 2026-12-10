@@ -181,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-10 · AC</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-10 · AD</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -1263,19 +1263,23 @@ function abrirEliminarEq(docId){const e=S.equipos.find(x=>x._doc===docId);if(!e)
 const MES3=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const ymAdd=(ym,k)=>{let [y,m]=ym.split("-").map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+"-"+String(m).padStart(2,"0")};
 const ymTxt=ym=>{const [y,m]=ym.split("-");return MES3[+m-1]+" "+y.slice(2)};
-function infCfg(){const h=today().slice(0,7);const d={desde:ymAdd(h,-5),hasta:h,eq:"",dif:true};const x=S.inf||(S.inf={...d,...(()=>{try{return JSON.parse(ls.get("inf")||"{}")}catch(e){return{}}})()});if(x.desde>x.hasta)[x.desde,x.hasta]=[x.hasta,x.desde];return x}
-function datosInforme(){const f=infCfg();const meses=[];for(let m=f.desde;m<=f.hasta&&meses.length<60;m=ymAdd(m,1))meses.push(m);const inM=ym=>ym>=f.desde&&ym<=f.hasta;
+const finMes=ym=>{const [y,m]=ym.split("-").map(Number);return ym+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0")};
+const diasEntre=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)+1;
+function infCfg(){const h=today();const d={desde:ymAdd(h.slice(0,7),-5)+"-01",hasta:h,eq:"",dif:true};const x=S.inf||(S.inf={...d,...(()=>{try{return JSON.parse(ls.get("inf")||"{}")}catch(e){return{}}})()});
+  if(x.desde&&x.desde.length===7)x.desde+="-01";if(x.hasta&&x.hasta.length===7)x.hasta=finMes(x.hasta);if(x.desde>x.hasta)[x.desde,x.hasta]=[x.hasta,x.desde];return x}
+function datosInforme(){const f=infCfg();const m0=f.desde.slice(0,7),m1=f.hasta.slice(0,7);const meses=[];for(let m=m0;m<=m1&&meses.length<60;m=ymAdd(m,1))meses.push(m);const inM=ym=>ym>=m0&&ym<=m1;const inD=x=>x>=f.desde&&x<=f.hasta;
+  const frac=ym=>{const a=ym+"-01",b=finMes(ym);const ini=a<f.desde?f.desde:a,fin=b>f.hasta?f.hasta:b;return ini>fin?0:diasEntre(ini,fin)/diasEntre(a,b)};const nMes=diasEntre(f.desde,f.hasta)/30.44;
   const eqs=eqCentro().filter(e=>!f.eq||e.id===f.eq);const ids=new Set(eqs.map(e=>e.id));const E={};const M={};meses.forEach(m=>M[m]={comb:0,mant:0,fijo:0,gal:0});
   const eqRow=id=>E[id]||(E[id]={id,comb:0,mant:0,fijo:0,gal:0,lect:[],mes:{}});const addE=(id,ym,k,v)=>{const r=eqRow(id);r[k]+=v;(r.mes[ym]=r.mes[ym]||{comb:0,mant:0,fijo:0})[k]+=v;M[ym][k]+=v};
-  S.tanqueos.forEach(t=>{if(!ids.has(t.equipo)||!t.fecha)return;const ym=t.fecha.slice(0,7);if(!inM(ym))return;addE(t.equipo,ym,"comb",t.valor||0);const r=eqRow(t.equipo);r.gal+=t.galones||0;M[ym].gal+=t.galones||0;if(t.lectura!=null)r.lect.push(t.lectura)});
-  S.mant.forEach(m=>{if(!ids.has(m.equipo)||!m.fecha)return;const ym=m.fecha.slice(0,7);if(inM(ym))addE(m.equipo,ym,"mant",totalMant(m)||0)});
+  S.tanqueos.forEach(t=>{if(!ids.has(t.equipo)||!t.fecha)return;const ym=t.fecha.slice(0,7);if(!inD(t.fecha))return;addE(t.equipo,ym,"comb",t.valor||0);const r=eqRow(t.equipo);r.gal+=t.galones||0;M[ym].gal+=t.galones||0;if(t.lectura!=null)r.lect.push(t.lectura)});
+  S.mant.forEach(m=>{if(!ids.has(m.equipo)||!m.fecha)return;const ym=m.fecha.slice(0,7);if(inD(m.fecha))addE(m.equipo,ym,"mant",totalMant(m)||0)});
   docsReg().forEach(d=>{if(!ids.has(d.equipo)||!(d.valor>0)||!d.vence)return;const n=mesesVig(d);const ini=d.expedicion||(()=>{const x=new Date(d.vence+"T12:00:00");x.setMonth(x.getMonth()-n);return x.toISOString().slice(0,10)})();const y0=ini.slice(0,7);
-    if(f.dif){for(let k=0;k<n;k++){const ym=ymAdd(y0,k);if(inM(ym))addE(d.equipo,ym,"fijo",d.valor/n)}}else if(inM(y0))addE(d.equipo,y0,"fijo",d.valor)});
-  eqs.forEach(e=>{if(!(e.admMensual>0))return;meses.forEach(ym=>{if(!e.admDesde||ym>=e.admDesde)addE(e.id,ym,"fijo",e.admMensual)})});
+    if(f.dif){for(let k=0;k<n;k++){const ym=ymAdd(y0,k);if(inM(ym))addE(d.equipo,ym,"fijo",d.valor/n*frac(ym))}}else if(inD(ini))addE(d.equipo,y0,"fijo",d.valor)});
+  eqs.forEach(e=>{if(!(e.admMensual>0))return;meses.forEach(ym=>{if(!e.admDesde||ym>=e.admDesde)addE(e.id,ym,"fijo",e.admMensual*frac(ym))})});
   const filas=eqs.map(e=>{const r=E[e.id]||{id:e.id,comb:0,mant:0,fijo:0,gal:0,lect:[],mes:{}};const tot=r.comb+r.mant+r.fijo;const rec=r.lect.length>1?Math.max(...r.lect)-Math.min(...r.lect):null;
-    return{...r,e,tot,prom:tot/meses.length,rec,porU:rec>0?tot/rec:null,rend:rec>0&&r.gal>0?(e.medidor==="Horas"?r.gal/rec:rec/r.gal):null}}).filter(r=>r.tot>0||f.eq).sort((a,b)=>b.tot-a.tot);
+    return{...r,e,tot,prom:tot/nMes,rec,porU:rec>0?tot/rec:null,rend:rec>0&&r.gal>0?(e.medidor==="Horas"?r.gal/rec:rec/r.gal):null}}).filter(r=>r.tot>0||f.eq).sort((a,b)=>b.tot-a.tot);
   const T={comb:0,mant:0,fijo:0,gal:0};meses.forEach(m=>{T.comb+=M[m].comb;T.mant+=M[m].mant;T.fijo+=M[m].fijo;T.gal+=M[m].gal});T.tot=T.comb+T.mant+T.fijo;
-  return{f,meses,M,filas,T}}
+  return{f,meses,M,filas,T,nMes}}
 const SERIES=[["comb","Combustible","var(--s1)"],["mant","Mantenimiento","var(--s2)"],["fijo","Costos fijos","var(--s3)"]];
 const mCorto=v=>v>=1e6?"$"+nf(v/1e6,1)+" M":v>=1e3?"$"+nf(v/1e3,0)+" mil":money(v);
 function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return([1,1.2,1.5,2,2.5,3,4,5,6,8,10].find(x=>n<=x))*p}
@@ -1285,13 +1289,13 @@ function graficoMeses(D){const mx=niceMax(Math.max(...D.meses.map(m=>D.M[m].comb
   <div class="vz-plot">${D.meses.map(m=>{const x=D.M[m];const t=x.comb+x.mant+x.fijo;return`<div class="vz-col" tabindex="0" data-tip="${esc(`<b>${ymTxt(m)}</b>`+SERIES.map(([k,l,c])=>`<div><i style="background:${c}"></i>${l}: ${money(Math.round(x[k]))}</div>`).join("")+`<div><b>Total: ${money(Math.round(t))}</b></div>`)}"><div class="vz-stack" style="height:${t/mx*100}%">${SERIES.map(([k,,c])=>x[k]>0?`<div style="flex:${x[k]};background:${c}"></div>`:"").join("")}</div><div class="vz-x">${ymTxt(m)}</div></div>`}).join("")}</div></div>`}
 function graficoEquipos(D){const l=D.filas.filter(r=>r.tot>0).slice(0,12);if(!l.length)return"";const mx=Math.max(...l.map(r=>r.tot));
   return`<div class="vz-h">${l.map(r=>`<div class="vz-hrow" tabindex="0" data-tip="${esc(`<b>${r.id}</b>`+SERIES.map(([k,lb,c])=>`<div><i style="background:${c}"></i>${lb}: ${money(Math.round(r[k]))}</div>`).join("")+`<div><b>Total: ${money(Math.round(r.tot))}</b> · ${money(Math.round(r.prom))} al mes</div>`)}"><span class="vz-hl">${esc(r.id)}</span><div class="vz-hbar"><div class="vz-hstack" style="width:${r.tot/mx*100}%">${SERIES.map(([k,,c])=>r[k]>0?`<div style="flex:${r[k]};background:${c}"></div>`:"").join("")}</div></div><span class="vz-hv">${mCorto(r.tot)}</span></div>`).join("")}</div>`}
-function vInformes(){const D=datosInforme();const f=D.f;const eqs=eqCentro().slice().sort((a,b)=>a.id.localeCompare(b.id));const n=D.meses.length;const u=f.eq&&eqById(f.eq)&&eqById(f.eq).medidor==="Horas"?"hora":"km";
+function vInformes(){const D=datosInforme();const f=D.f;const eqs=eqCentro().slice().sort((a,b)=>a.id.localeCompare(b.id));const n=D.nMes;const u=f.eq&&eqById(f.eq)&&eqById(f.eq).medidor==="Horas"?"hora":"km";
   return`<h1>Informes</h1><p class="muted" style="margin:4px 0 12px">Cuánto cuesta cada equipo sumando combustible, mantenimiento y costos fijos (SOAT, tecnomecánica, pólizas, impuestos y administración).</p>
-  <div class="row" style="margin-bottom:12px;align-items:flex-end"><label class="f" style="flex:0 1 150px">Desde<input type="month" id="if_desde" value="${f.desde}"></label><label class="f" style="flex:0 1 150px">Hasta<input type="month" id="if_hasta" value="${f.hasta}"></label>
+  <div class="row" style="margin-bottom:12px;align-items:flex-end"><label class="f" style="flex:0 1 160px">Desde<input type="date" id="if_desde" value="${f.desde}"></label><label class="f" style="flex:0 1 160px">Hasta<input type="date" id="if_hasta" value="${f.hasta}"></label>
    <label class="f" style="flex:1 1 180px;max-width:260px">Equipo<select id="if_eq"><option value="">Todos${S.centro?" ("+esc(centroNombre(S.centro))+")":""}</option>${eqs.map(e=>`<option ${f.eq===e.id?"selected":""}>${esc(e.id)}</option>`).join("")}</select></label>
    <label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" id="if_dif" ${f.dif?"checked":""}> Diferir costos fijos mes a mes</label><span class="spacer"></span><button class="btn" type="button" id="bXlsInf" style="align-self:end">Exportar a Excel</button></div>
   <p class="small muted" style="margin:0 0 12px">${f.dif?"<b>Diferidos:</b> cada SOAT, póliza, revisión o impuesto se reparte entre los meses que cubre (normalmente 12). Sirve para ver el costo real de tener el equipo. La administración mensual de las busetas siempre va en su mes.":"<b>Sin diferir:</b> cada SOAT, póliza, revisión o impuesto aparece completo en el mes en que se pagó; la administración mensual, en cada mes. Muestra la salida real de dinero."}</p>
-  <div class="grid g4"><div class="stat"><div class="k">Costo total · ${n} mes${n>1?"es":""}</div><div class="v">${money(Math.round(D.T.tot))}</div></div><div class="stat"><div class="k">Promedio mensual</div><div class="v">${money(Math.round(D.T.tot/n))}</div></div>
+  <div class="grid g4"><div class="stat"><div class="k">Costo total · ${fmtFecha(f.desde)} a ${fmtFecha(f.hasta)}</div><div class="v">${money(Math.round(D.T.tot))}</div></div><div class="stat"><div class="k">Promedio mensual</div><div class="v">${money(Math.round(D.T.tot/n))}</div></div>
    ${SERIES.map(([k,l,c])=>`<div class="stat"><div class="k"><i class="vz-dot" style="background:${c}"></i>${l}</div><div class="v">${money(Math.round(D.T[k]))}</div><div class="small muted">${D.T.tot?nf(D.T[k]/D.T.tot*100,0)+"% del total":""}</div></div>`).join("")}
    <div class="stat"><div class="k">Galones</div><div class="v">${nf(D.T.gal,1)}</div></div>
    ${f.eq&&D.filas[0]?`<div class="stat"><div class="k">Costo por ${u}</div><div class="v">${D.filas[0].porU?money(Math.round(D.filas[0].porU)):"—"}</div></div><div class="stat"><div class="k">${u==="hora"?"Galones por hora":"Km por galón"}</div><div class="v">${D.filas[0].rend?nf(D.filas[0].rend,1):"—"}</div></div>`:""}</div>

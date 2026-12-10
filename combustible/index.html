@@ -181,7 +181,7 @@ body.certopen>*:not(#certRoot){display:none!important}
 <main class="wrap" id="app">
   <div class="card"><h2>Cargando datos…</h2><p class="muted">Se están trayendo los equipos, tanqueos y mantenimientos.</p></div>
 </main>
-<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-08 · AB</p>
+<p class="wrap small muted" style="text-align:center;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))">Versión 2026-12-10 · AC</p>
 <nav class="bnav" id="bnav" aria-label="Menú" hidden></nav>
 <div id="modalRoot"></div>
 
@@ -510,9 +510,12 @@ function bindSolConductor(){}
 
 /* ---------- COMBUSTIBLE: registros ---------- */
 function mesesDisp(){const s=new Set(tanqCentro().map(t=>(t.fecha||"").slice(0,7)).filter(Boolean));s.add(today().slice(0,7));return[...s].sort().reverse()}
+function enMes(t,m){const f=t.fecha||"";if(m==="*")return true;if(m==="rango"){const r=rangoFechas();return(!r.d||f>=r.d)&&(!r.h||f<=r.h)}return f.startsWith(m)}
+function rangoFechas(){let d=S.desde||"",h=S.hasta||"";if(d&&h&&d>h)[d,h]=[h,d];return{d,h}}
 function mesDefecto(){if(S.mes!=="")return S.mes;const m=mesesDisp();const conDatos=m.find(x=>tanqCentro().some(t=>t.fecha&&t.fecha.startsWith(x)));return conDatos||m[0]}
 function filtrosHtml(extra){const m=mesDefecto();return`<div class="row" style="margin-bottom:12px">
-  <label class="f" style="flex:0 1 180px">Mes<select id="fMes">${mesesDisp().map(x=>`<option value="${x}" ${x===m?"selected":""}>${esc(mesLabel(x))}</option>`).join("")}<option value="*" ${m==="*"?"selected":""}>Todos los meses</option></select></label>${extra||""}</div>`}
+  <label class="f" style="flex:0 1 180px">Mes<select id="fMes">${mesesDisp().map(x=>`<option value="${x}" ${x===m?"selected":""}>${esc(mesLabel(x))}</option>`).join("")}<option value="*" ${m==="*"?"selected":""}>Todos los meses</option><option value="rango" ${m==="rango"?"selected":""}>Escoger fechas…</option></select></label>
+  ${m==="rango"?`<label class="f" style="flex:0 1 160px">Desde<input type="date" id="fDesde" value="${esc(S.desde||"")}"></label><label class="f" style="flex:0 1 160px">Hasta<input type="date" id="fHasta" value="${esc(S.hasta||"")}"></label>`:""}${extra||""}</div>`}
 function tablaTanqueos(list,corta){
   if(!list.length)return`<div class="notice">Todavía no hay tanqueos en este periodo. El primero aparecerá aquí apenas un conductor lo registre en <a href="#combustible">Registrar tanqueo</a>.</div>`;
   return`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Conductor</th><th>Placa / equipo</th>${corta?"":"<th>Combustible</th>"}<th class="n">Km / horas</th><th class="n">Galones</th><th class="n">Valor</th>${corta?"":`<th class="n">$/gal</th><th class="n">Recorrido</th><th class="n">Rend.</th><th class="n">Consumo</th>`}<th>Fotos</th><th>Estado</th>${corta?"":"<th>Alertas</th>"}${S.canEdit?"<th></th>":""}</tr></thead><tbody>
@@ -525,7 +528,7 @@ function tablaTanqueos(list,corta){
 function fotoChips(t){if(t.historico)return`<span class="pill p-info" title="Importado del Excel; las fotos están en el chat">Excel</span>`;if(t.medidor==="N/A")return t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`;const a=t.fotoLectura?`<span class="pill p-ok">${t.medidor==="Horas"?"Horóm.":"Km"}</span>`:`<span class="pill p-mut">${t.medidor==="Horas"?"Horóm.":"Km"} —</span>`;if(!(t.galones>0))return a;const b=(t.fotoFactura?`<span class="pill p-ok">Factura</span>`:`<span class="pill p-mut">Factura —</span>`)+(esSurtidor(t.centro)?(t.fotoSurtidor?`<span class="pill p-ok">Surtidor</span>`:`<span class="pill p-mut">Surtidor —</span>`):"");return`<div class="flags">${a}${b}</div>`}
 function vRegistros(){
   const m=mesDefecto();const fe=ls.get("fEq")||"";const fs=ls.get("fEst")||"";
-  let ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m));
+  let ts=tanqCentro().filter(t=>enMes(t,m));
   if(fe)ts=ts.filter(t=>t.equipo===fe);if(fs)ts=ts.filter(t=>fs==="alertas"?t._d.flags.length:t.validacion===fs);
   ts.sort((a,b)=>key(b)<key(a)?-1:1);
   const eqs=[...new Set(tanqCentro().map(t=>t.equipo))].sort();
@@ -542,12 +545,13 @@ function csvTanqueos(ts){
   const rows=ts.map(t=>{const d=t._d||{flags:[]};return[fmtFecha(t.fecha),t.hora,centroNombre(t.centro),t.conductor,t.equipo,t.tipo,t.combustible||"Solo lectura",t.medidor,dec(t.lectura,1),dec(t.galones,3),t.valor??"",dec(d.ppg,0),dec(d.ant,1),dec(d.rec,1),dec(d.rend,2),dec(d.cons,2),t.validacion,d.flags.map(f=>f[1]).join(" | "),t.fotoLectura?"Sí":"No",t.fotoFactura?"Sí":(t.galones>0?"No":""),t.fotoSurtidor?"Sí":(esSurtidor(t.centro)&&t.galones>0?"No":""),t.observaciones]});
   return"﻿"+[cols,...rows].map(r=>r.map(q).join(";")).join("\r\n");
 }
-function bindFiltros(){const fm=$("#fMes");if(fm)fm.addEventListener("change",()=>{S.mes=fm.value;render()});
+function bindFiltros(){const fm=$("#fMes");if(fm)fm.addEventListener("change",()=>{S.mes=fm.value;if(fm.value==="rango"&&!S.desde&&!S.hasta){const h=today();S.desde=h.slice(0,8)+"01";S.hasta=h}render()});
+  [["#fDesde","desde"],["#fHasta","hasta"]].forEach(([id,k])=>{const el=$(id);if(el)el.addEventListener("change",()=>{S[k]=el.value;render()})});
   const ff=$("#fFicha");if(ff)ff.addEventListener("change",()=>{ls.set("fichaEq",ff.value);render()});
   document.querySelectorAll("#app tr[data-mid]").forEach(tr=>{const o=()=>abrirMant(tr.dataset.mid);tr.onclick=o});
   const fe=$("#fEq");if(fe)fe.addEventListener("change",()=>{ls.set("fEq",fe.value);render()});
   const fs=$("#fEst");if(fs)fs.addEventListener("change",()=>{ls.set("fEst",fs.value);render()});
-  const b=$("#bCsv");if(b)b.addEventListener("click",async()=>{const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m)).sort((a,b)=>key(a)<key(b)?-1:1);
+  const b=$("#bCsv");if(b)b.addEventListener("click",async()=>{const m=mesDefecto();const ts=tanqCentro().filter(t=>enMes(t,m)).sort((a,b)=>key(a)<key(b)?-1:1);
     try{descargar({filename:"Combustible_SERSAN_"+(S.centro?centroNombre(S.centro).replace(/\s+/g,"_"):"todos")+"_"+(m==="*"?"todo":m)+".csv",data:csvTanqueos(ts)});toast("Archivo listo")}catch(e){toast("No se descargó el archivo")}});
   document.querySelectorAll("tr[data-tid]").forEach(tr=>{const o=()=>abrirTanqueo(tr.dataset.tid);tr.addEventListener("click",o);tr.addEventListener("keydown",e=>{if(e.key==="Enter")o()})});
 }
@@ -598,7 +602,7 @@ function abrirTanqueo(id){
 
 /* ---------- COMBUSTIBLE: resumen ---------- */
 function vResumen(selHtml){
-  const m=mesDefecto();const ts=tanqCentro().filter(t=>m==="*"||(t.fecha||"").startsWith(m));
+  const m=mesDefecto();const ts=tanqCentro().filter(t=>enMes(t,m));
   const grupos={};ts.forEach(t=>{(grupos[t.equipo]=grupos[t.equipo]||[]).push(t)});
   const filas=Object.entries(grupos).map(([id,l])=>{const e=eqById(id)||{tipo:l[0].tipo,medidor:l[0].medidor};const lect=l.filter(t=>t.lectura!=null).map(t=>t.lectura);
     const g=l.reduce((a,t)=>a+(t.galones||0),0),v=l.reduce((a,t)=>a+(t.valor||0),0);const conRend=l.filter(t=>t._d.rec>0&&t.galones>0);
@@ -644,7 +648,7 @@ function vFicha(){
   if(!sel)return vResumen(selHtml);
   const e=eqById(sel);const h=e.medidor==="Horas",na=e.medidor==="N/A";const u=h?"h":"km";const dec=h?1:0;
   const m=mesDefecto();const all=S.tanqueos.filter(t=>t.equipo===sel).sort((a,b)=>key(a)<key(b)?-1:1);
-  const ts=all.filter(t=>m==="*"||(t.fecha||"").startsWith(m));const tq=ts.filter(t=>t.galones>0);
+  const ts=all.filter(t=>enMes(t,m));const tq=ts.filter(t=>t.galones>0);
   const gal=tq.reduce((a,t)=>a+t.galones,0),val=tq.reduce((a,t)=>a+(t.valor||0),0);
   const lect=ts.filter(t=>t.lectura!=null);const pri=lect[0],ult=lect[lect.length-1];
   const rec=pri&&ult?ult.lectura-pri.lectura:null;
@@ -667,7 +671,7 @@ function vFicha(){
    <div class="kv"><div><span>Conductor habitual</span><b>${esc(e.conductor||"—")}</b></div><div><span>Han tanqueado</span><b style="white-space:normal">${esc(conds.join(", ")||"—")}</b></div>${na?"":`<div><span>Lectura actual</span><b>${act.lectura!=null?nf(act.lectura,dec)+" "+u:"—"}</b></div><div><span>Fecha última lectura</span><b>${fmtFecha(act.fecha)}</b></div>`}</div>
   </div>
   ${caida?`<p class="notice bad" style="margin-top:12px"><b>${h?"Consumo alto":"Rendimiento bajo"} en el último tanqueo:</b> ${nf(mv(lastR),2)} ${h?"gal/hora":"km/gal"} frente a un promedio de ${nf(avgAll,2)} (${fmtFecha(lastR.fecha)}). Puede ser un error de digitación, una fuga, una falla mecánica o combustible que no llegó al tanque. Revise las fotos de ese registro.</p>`:""}
-  <h3 style="margin:16px 0 8px">${esc(m==="*"?"Todo el historial":mesLabel(m))}</h3>
+  <h3 style="margin:16px 0 8px">${esc(m==="*"?"Todo el historial":m==="rango"?"Del "+fmtFecha(rangoFechas().d)+" al "+fmtFecha(rangoFechas().h):mesLabel(m))}</h3>
   <div class="grid g4">
    ${stat("Tanqueos",tq.length)}${stat("Galones",nf(gal,1))}${stat("Gasto en combustible",money(val))}${stat("Precio promedio",gal?money(val/gal)+"/gal":"—")}
    ${na?stat("Galones por semana",semanas?nf(gal/semanas,1):"—","entre el primer y el último tanqueo"):`
